@@ -62,7 +62,7 @@ export class CharacterMovementComponent extends Component {
    * Creates a new CharacterMovementComponent
    * @param input Source of input action callbacks. Injected rather than
    * resolved from StageManager so the component can be constructed and awoken
-   * in isolation, with no GameStage or engine present.
+   * in isolation, with no stage or engine present.
    */
   public constructor(private readonly input: InputSource) {
     super();

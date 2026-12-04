@@ -91,7 +91,7 @@ describe('lint traps bite', () => {
     'flags an engine -> app src import',
     async () => {
       const messages = await lintAsEngineSource(
-        'import { GameStage } from "../../../src/Stages/GameStage";\nexport const probe = GameStage;\n',
+        'import { OrbitGameStage } from "../../../src/Stages/OrbitGameStage";\nexport const probe = OrbitGameStage;\n',
       );
       expect(messages.some((message) => message.ruleId === 'no-restricted-imports')).toBe(true);
     },

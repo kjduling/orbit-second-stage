@@ -1011,7 +1011,7 @@ describe('StageManager', () => {
    *
    * Main.ts used to fire addStage() without awaiting it and immediately call
    * setActiveStage(), which calls start(): the two lifecycle stages raced. It
-   * worked only because GameStage.awake() happened to create its scene in the
+   * worked only because OrbitGameStage.awake() happened to create its scene in the
    * first synchronous stretch after an await, so the microtasks lined up.
    * These tests pin the guarantee that start() can never run against an
    * awake() that has not settled.

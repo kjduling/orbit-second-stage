@@ -3,7 +3,7 @@ import { BuiltInLoaderRegistrar } from '../src/loading/BuiltInLoaderRegistrar.js
 
 /**
  * The defect this guards: registering Babylon's built-in loaders ran inside
- * GameStage.awake(), so every stage re-ran a global side effect. The registrar
+ * OrbitGameStage.awake(), so every stage re-ran a global side effect. The registrar
  * now owns the "once" guarantee, however many times it is asked to run.
  */
 describe('BuiltInLoaderRegistrar', () => {

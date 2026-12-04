@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * StageManager, registers Babylon's loaders and starts the render loop. None of
  * that should pull a real GPU or a real Babylon engine into jsdom, so each
  * collaborator is replaced at the module boundary - `@orbit-second-stage/engine`, the two
- * engine candidates, the GameStage, the loader registrar and the Babylon logger
+ * engine candidates, the OrbitGameStage, the loader registrar and the Babylon logger
  * - and the spies below record the interaction. Declared with vi.hoisted because
  * vi.mock factories are lifted above the imports they stand in for.
  */
@@ -100,10 +100,10 @@ vi.mock('@orbit-second-stage/engine', () => ({
   WebGlEngineCandidate: class {},
 }));
 
-// The GameStage stand-in records its own construction and hands back the fake
-// scene, which is all Main needs from it.
-vi.mock('../src/Stages/GameStage', () => ({
-  GameStage: class {
+// The OrbitGameStage stand-in records its own construction and hands back the
+// fake scene, which is all Main needs from it.
+vi.mock('../src/Stages/OrbitGameStage', () => ({
+  OrbitGameStage: class {
     public scene = scene;
     public constructor() {
       gameStageConstructor(this);
@@ -140,7 +140,7 @@ import { Main } from '../src/Main';
  * `Main.initialize()` is the app's composition root, so it is verified by
  * observing how it wires its collaborators together: the canvas it attaches,
  * the engine it builds and shows a loading screen on, the stage manager it binds
- * to that engine, the GameStage it adds and activates, and the render loop it
+ * to that engine, the OrbitGameStage it adds and activates, and the render loop it
  * starts. Logger is the real implementation, spied on, because the log-level
  * contract is part of what startup owns.
  *
@@ -208,7 +208,7 @@ describe('Main.initialize', () => {
     expect(engine.hideLoadingUI).toHaveBeenCalledOnce();
 
     // The stage manager is bound to that engine, the loaders are registered
-    // once, and the GameStage is added and then activated.
+    // once, and the OrbitGameStage is added and then activated.
     expect(stageManagerInitialize).toHaveBeenCalledWith(engine);
     expect(Tools.ScriptBaseUrl).toBe('https://cdn.babylonjs.com/');
     expect(registerOnce).toHaveBeenCalledOnce();

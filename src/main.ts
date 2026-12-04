@@ -24,7 +24,7 @@ import {
   WebGpuEngineCandidate,
   WebGlEngineCandidate,
 } from '@orbit-second-stage/engine';
-import { GameStage } from './Stages/GameStage';
+import { OrbitGameStage } from './Stages/OrbitGameStage';
 import { isDebugEnabled } from './DebugMode';
 import { registerBuiltInLoaders } from '@babylonjs/loaders/dynamic';
 import { Logger, LogLevel, LogTimestampFormat } from '@orbit-second-stage/logger';
@@ -99,19 +99,19 @@ export class Main {
 
       // Register Babylon's built-in scene loaders once per process, before
       // any stage can import a model. This used to run inside
-      // GameStage.awake(), so every stage re-ran it.
+      // OrbitGameStage.awake(), so every stage re-ran it.
       this.loaderRegistrar.registerOnce();
 
-      // Create and setup GameStage
-      const gameStage = new GameStage();
+      // Create and setup OrbitGameStage
+      const orbitStage = new OrbitGameStage();
       // Await the full registration: setActiveStage may call start()
       // before start sees the scene awake() created. StageManager also
       // enforces this ordering itself, but awaiting here keeps the
       // contract visible at the startup path.
-      await this.stageManager.addStage(gameStage);
-      await this.stageManager.setActiveStage(gameStage);
+      await this.stageManager.addStage(orbitStage);
+      await this.stageManager.setActiveStage(orbitStage);
 
-      const scene = gameStage.scene;
+      const scene = orbitStage.scene;
 
       // Hide loading screen - stage is ready to render
       // Hides Babylon.js loading UI after all initialization is complete

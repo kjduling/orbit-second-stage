@@ -147,7 +147,7 @@ describe('CharacterMovementComponent', () => {
 
     /**
      * The original defect: awake() reached into StageManager.instance and
-     * demanded a live GameStage, which made the component unusable outside
+     * demanded a live stage, which made the component unusable outside
      * a running game. With injection, awake completes against a plain fake
      * input source and no StageManager singleton is ever initialised.
      */

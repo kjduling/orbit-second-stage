@@ -15,7 +15,7 @@ import { Logger } from '@orbit-second-stage/logger';
  * after the previous one has completed.
  *
  * The defect these tests exist for: Stage.addGameObject() used to do nothing
- * but push onto the array. GameStage.start() creates the player and registers
+ * but push onto the array. OrbitGameStage.start() creates game objects and registers
  * it AFTER super.start() has already dispatched the stage's start, so the
  * player - and every component on it - never received start() at all, while
  * update() was dispatched from the very next frame. That is a violated
@@ -152,7 +152,7 @@ describe('Stage', () => {
 
   /**
    * A stage whose start() registers a GameObject after super.start(), which
-   * is the exact shape of GameStage.start(): counters and items load first,
+   * is the exact shape of a stage start(): game objects load first,
    * then the player is created and added. Any fix that only handles objects
    * present before start() would pass a plain stage and still fail this.
    */
@@ -237,7 +237,7 @@ describe('Stage', () => {
 
   describe('GameObject added after the stage has started', () => {
     /**
-     * The defect. GameStage adds its player after super.start(), so the
+     * The defect. A stage adds its game objects after super.start(), so the
      * object missed both awake and start. The catch-up must run before any
      * update work reaches it, and the assertion on the exact sequence
      * proves the whole lifecycle ran in order inside a single frame.
@@ -386,9 +386,9 @@ describe('Stage', () => {
     });
   });
 
-  describe('GameStage-style late registration', () => {
+  describe('late registration (stage-subclass pattern)', () => {
     /**
-     * Sub-task coverage for GameStage.start(): the stage subclass
+     * Sub-task coverage for a stage subclass that adds game objects after start()
      * registers a GameObject only after super.start() has returned, which
      * is precisely how the player is added after the counters and items
      * load. Registration itself is immediate; the GameObject's lifecycle
