@@ -21,10 +21,10 @@ import { Logger, LogLevel } from '@orbit-second-stage/logger';
  */
 const { importMeshAsyncMock } = vi.hoisted(() => ({ importMeshAsyncMock: vi.fn() }));
 
-vi.mock('@babylonjs/core/Loading/sceneLoader', async (importOriginal) => {
-  const actual = await importOriginal();
-  return { ...actual, ImportMeshAsync: importMeshAsyncMock };
-});
+vi.mock('@babylonjs/core/Loading/sceneLoader', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  ImportMeshAsync: importMeshAsyncMock,
+}));
 
 /**
  * The built-in loaders are registered once at app startup, not per stage. The
