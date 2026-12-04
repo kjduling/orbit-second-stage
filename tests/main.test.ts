@@ -112,7 +112,7 @@ vi.mock('../src/Stages/GameStage', () => ({
 }));
 
 // Debug mode is the switch that decides which log level production gets.
-vi.mock('../src/debugMode', () => ({ isDebugEnabled }));
+vi.mock('../src/DebugMode', () => ({ isDebugEnabled }));
 
 // Main registers the loaders through this module; replace it so no real loader
 // is pulled in.
@@ -126,7 +126,7 @@ vi.mock('@babylonjs/core/Misc/logger', () => ({
   },
 }));
 
-// Side-effect-only imports in main.ts. Stubbed so importing Main does not run
+// Side-effect-only imports in Main.ts. Stubbed so importing Main does not run
 // Babylon's loading-screen or debug-layer registration.
 vi.mock('@babylonjs/core/Loading/loadingScreen', () => ({}));
 vi.mock('@babylonjs/core/Debug/debugLayer', () => ({}));
@@ -134,7 +134,7 @@ vi.mock('@babylonjs/core/Debug/debugLayer', () => ({}));
 import { Logger as BabylonLoggerClass } from '@babylonjs/core/Misc/logger';
 import { Tools } from '@babylonjs/core/Misc/tools';
 import { Logger, LogLevel, LogTimestampFormat } from '@orbit-second-stage/logger';
-import { Main } from '../src/main';
+import { Main } from '../src/Main';
 
 /**
  * `Main.initialize()` is the app's composition root, so it is verified by

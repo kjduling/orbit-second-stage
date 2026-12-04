@@ -29,7 +29,7 @@ vi.mock('@babylonjs/core/Engines/engine', () => ({ Engine: EngineMock }));
 
 import { WebGpuEngineCandidate } from '../src/engines/WebGpuEngineCandidate';
 import { WebGlEngineCandidate } from '../src/engines/WebGlEngineCandidate';
-import { WEBGL_ENGINE_OPTIONS, WEBGPU_ENGINE_OPTIONS } from '../src/engines/engineOptions';
+import { WEBGL_ENGINE_OPTIONS, WEBGPU_ENGINE_OPTIONS } from '../src/engines/EngineOptions';
 
 /**
  * The candidates are the app's Babylon-facing half of the engine strategy:

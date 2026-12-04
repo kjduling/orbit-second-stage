@@ -140,7 +140,7 @@ interface NetworkPacket { type: PacketType; timestamp: number; data: unknown }
 | `src/core/EventBus.ts` | Typed pub/sub event system: subscribe(), emit(), unsubscribe() |
 | `src/core/RNG.ts` | Mulberry32 seeded PRNG: seed(), next(), nextInt(), nextFloat() |
 | `src/core/Logger.ts` | Structured logging with levels: debug(), info(), warn(), error(), setLevel() |
-| `src/core/game-mode.ts` | GameMode enum + mode selector: getActiveMode(), setMode(), getMissionPath(mode) |
+| `src/core/GameMode.ts` | GameMode enum + mode selector: getActiveMode(), setMode(), getMissionPath(mode) |
 
 ### New Files (Player System — Phase 1-2)
 
@@ -352,7 +352,7 @@ function loggerWarn(logger: Logger, message: string, context?: Record<string, un
 function loggerError(logger: Logger, message: string, context?: Record<string, unknown>): void;
 function loggerSetLevel(logger: Logger, level: LogLevel): void;
 
-// src/core/game-mode.ts
+// src/core/GameMode.ts
 function getActiveMode(): GameMode;
 function setMode(mode: GameMode): void;
 function getMissionPath(mode: GameMode): string; // returns 'data/missions/original/' or 'data/missions/second-stage/'

@@ -1,7 +1,7 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine.js';
 import { WebGPUEngine } from '@babylonjs/core/Engines/webgpuEngine.js';
 import type { EngineCandidate } from '@orbit-second-stage/engine';
-import { WEBGPU_ENGINE_OPTIONS } from './engineOptions.js';
+import { WEBGPU_ENGINE_OPTIONS } from './EngineOptions.js';
 
 /**
  * The WebGPU engine strategy: preferred, but only where the device exposes a

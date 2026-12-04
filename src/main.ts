@@ -25,7 +25,7 @@ import {
   WebGlEngineCandidate,
 } from '@orbit-second-stage/engine';
 import { GameStage } from './Stages/GameStage';
-import { isDebugEnabled } from './debugMode';
+import { isDebugEnabled } from './DebugMode';
 import { registerBuiltInLoaders } from '@babylonjs/loaders/dynamic';
 import { Logger, LogLevel, LogTimestampFormat } from '@orbit-second-stage/logger';
 

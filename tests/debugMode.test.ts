@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isDebugEnabled } from '../src/debugMode';
+import { isDebugEnabled } from '../src/DebugMode';
 
 /**
  * `isDebugEnabled` is the single switch behind both debug logging and the

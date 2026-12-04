@@ -96,11 +96,8 @@ completedColumns:
 - [util-3-implement-signal-—-single-typed-event-channel](tasks/util-3-implement-signal-—-single-typed-event-channel.md)
 - [util-5-implement-rng-—-seeded-prng-with-fork](tasks/util-5-implement-rng-—-seeded-prng-with-fork.md)
 - [ecs-1-implement-entity-pool-—-numeric-id-allocator-with-recycling](tasks/ecs-1-implement-entity-pool-—-numeric-id-allocator-with-recycling.md)
-- [phase-1-1-initialize-babylon-js-scene](tasks/phase-1-1-initialize-babylon-js-scene.md)
 
 ## In Progress
-
-- [phase-0-12-define-game-mode-enum-mode-selector-infrastructure](tasks/phase-0-12-define-game-mode-enum-mode-selector-infrastructure.md)
 
 ## Done
 
@@ -118,3 +115,5 @@ completedColumns:
 - [phase-0-2-create-vitest-config-ts-with-coverage-thresholds](tasks/phase-0-2-create-vitest-config-ts-with-coverage-thresholds.md)
 - [util-1-implement-clock-—-fixed-timestep-accumulator-with-interpolation-factor](tasks/util-1-implement-clock-—-fixed-timestep-accumulator-with-interpolation-factor.md)
 - [add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan](tasks/add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan.md)
+- [phase-0-12-define-game-mode-enum-mode-selector-infrastructure](tasks/phase-0-12-define-game-mode-enum-mode-selector-infrastructure.md)
+- [phase-1-1-initialize-babylon-js-scene](tasks/phase-1-1-initialize-babylon-js-scene.md)

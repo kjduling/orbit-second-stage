@@ -13,9 +13,9 @@
 /** Valid game modes. */
 export enum GameMode {
   /** Classic mission set — the original Orbit experience. */
-  ORIGINAL = 'original',
+  ORIGINAL = 'Original',
   /** Expanded mission set — unlocked after completing all Original missions. */
-  SECOND_STAGE = 'second-stage',
+  SECOND_STAGE = 'SecondStage',
 }
 
 /** Saved progress for a single game mode. */

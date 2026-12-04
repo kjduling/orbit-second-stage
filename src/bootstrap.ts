@@ -1,10 +1,10 @@
 import { Logger } from '@orbit-second-stage/logger';
-import { Main } from './main';
+import { Main } from './Main';
 
 /**
  * App entry point.
  *
- * Deliberately separate from `main.ts`: importing `main.ts` must not construct
+ * Deliberately separate from `Main.ts`: importing `Main.ts` must not construct
  * an instance or touch the DOM, so the `Main` class stays a pure, importable
  * unit. This module is the only place with the side effect of booting the game,
  * and it is what `index.html` loads.

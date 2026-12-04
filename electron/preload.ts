@@ -3,7 +3,7 @@ import { contextBridge } from 'electron';
 /**
  * Shape of the `window.electronInfo` object exposed to the renderer.
  *
- * The BabylonJS scene in `src/main.ts` needs nothing from the main process
+ * The BabylonJS scene in `src/Main.ts` needs nothing from the main process
  * today. This exists to show the safe way to reach it later: declaring the shape
  * here gives the renderer a typed global. Deliberately not exported, which keeps
  * esbuild from emitting empty CommonJS interop helpers into the preload.

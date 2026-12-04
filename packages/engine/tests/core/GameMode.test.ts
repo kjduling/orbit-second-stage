@@ -35,18 +35,18 @@ function resetTestEnvironment(): void {
 // --- GameMode enum tests --------------------------------------------------------
 
 describe('GameMode enum', () => {
-  it('has ORIGINAL with value "original"', async () => {
-    const mod = await import('../../src/core/game-mode.js');
-    expect(mod.GameMode.ORIGINAL).toBe('original');
+  it('has ORIGINAL with value "Original"', async () => {
+    const mod = await import('../../src/core/GameMode.js');
+    expect(mod.GameMode.ORIGINAL).toBe('Original');
   });
 
-  it('has SECOND_STAGE with value "second-stage"', async () => {
-    const mod = await import('../../src/core/game-mode.js');
-    expect(mod.GameMode.SECOND_STAGE).toBe('second-stage');
+  it('has SECOND_STAGE with value "SecondStage"', async () => {
+    const mod = await import('../../src/core/GameMode.js');
+    expect(mod.GameMode.SECOND_STAGE).toBe('SecondStage');
   });
 
   it('has exactly two members', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     const values = Object.values(mod.GameMode);
     expect(values).toHaveLength(2);
   });
@@ -60,13 +60,13 @@ describe('ActiveGameMode — happy paths', () => {
   });
 
   it('default mode is ORIGINAL after init', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
     expect(mod.ActiveGameMode.getMode()).toBe(mod.GameMode.ORIGINAL);
   });
 
   it('switching to SECOND_STAGE changes active mode', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
     for (let i = 0; i < 10; i++) {
       mod.ActiveGameMode.recordMissionComplete(mod.GameMode.ORIGINAL);
@@ -76,7 +76,7 @@ describe('ActiveGameMode — happy paths', () => {
   });
 
   it('mode persists across getMode/setMode calls', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
     expect(mod.ActiveGameMode.getMode()).toBe(mod.GameMode.ORIGINAL);
 
@@ -91,7 +91,7 @@ describe('ActiveGameMode — happy paths', () => {
   });
 
   it('Second Stage unlocks after completing all Original missions', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
     expect(mod.ActiveGameMode.isUnlocked(mod.GameMode.SECOND_STAGE)).toBe(false);
 
@@ -105,7 +105,7 @@ describe('ActiveGameMode — happy paths', () => {
   });
 
   it('records mission completion and tracks progress', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
     expect(mod.ActiveGameMode.getMissionsCompleted()).toBe(0);
     expect(mod.ActiveGameMode.getTotalMissions()).toBe(10);
@@ -122,7 +122,7 @@ describe('ActiveGameMode — happy paths', () => {
 
   it('persisted save data loads on re-init', async () => {
     // Skip beforeEach reset — we need localStorage to persist across module reload
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
 
     for (let i = 0; i < 5; i++) {
@@ -138,7 +138,7 @@ describe('ActiveGameMode — happy paths', () => {
     vi.clearAllMocks();
     vi.resetModules();
 
-    const mod2 = await import('../../src/core/game-mode.js');
+    const mod2 = await import('../../src/core/GameMode.js');
     mod2.ActiveGameMode.init();
 
     expect(mod2.ActiveGameMode.getMode()).toBe(mod2.GameMode.SECOND_STAGE);
@@ -155,21 +155,21 @@ describe('ActiveGameMode — sad paths', () => {
   });
 
   it('getMode before init throws descriptive error', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     expect(() => mod.ActiveGameMode.getMode()).toThrow(
       'ActiveGameMode not initialised — call init() first',
     );
   });
 
   it('setMode before init throws descriptive error', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     expect(() => mod.ActiveGameMode.setMode(mod.GameMode.ORIGINAL)).toThrow(
       'ActiveGameMode not initialised — call init() first',
     );
   });
 
   it('switching to Second Stage when locked throws error', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
     expect(mod.ActiveGameMode.isUnlocked(mod.GameMode.SECOND_STAGE)).toBe(false);
     expect(() => mod.ActiveGameMode.setMode(mod.GameMode.SECOND_STAGE)).toThrow(
@@ -178,7 +178,7 @@ describe('ActiveGameMode — sad paths', () => {
   });
 
   it('setting mode while mission loading prevents switch (throws)', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
 
     expect(() => mod.ActiveGameMode.setMode(mod.GameMode.SECOND_STAGE)).toThrow();
@@ -187,7 +187,7 @@ describe('ActiveGameMode — sad paths', () => {
   });
 
   it('recordMissionComplete caps at total missions', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
 
     for (let i = 0; i < 20; i++) {
@@ -205,7 +205,7 @@ describe('ActiveGameMode — save data', () => {
   });
 
   it('getSaveData returns a copy of internal state', async () => {
-    const mod = await import('../../src/core/game-mode.js');
+    const mod = await import('../../src/core/GameMode.js');
     mod.ActiveGameMode.init();
 
     const save = mod.ActiveGameMode.getSaveData();

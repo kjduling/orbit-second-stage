@@ -55,7 +55,7 @@ describe('lint trap configuration', () => {
   });
 
   it('scopes the import boundary to the engine only', async () => {
-    const config = await eslint.calculateConfigForFile('src/main.ts');
+    const config = await eslint.calculateConfigForFile('src/Main.ts');
     expect(config!.rules!['no-restricted-imports']).toBeUndefined();
     // The floating-promise trap is repository-wide, not engine-only.
     expect(config!.rules!['@typescript-eslint/no-floating-promises']?.[0]).toBe(2);

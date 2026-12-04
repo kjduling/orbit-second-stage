@@ -31,7 +31,7 @@ export * from './input/InputSystem.js';
 export * from './time/Clock.js';
 
 // Game mode
-export * from './core/game-mode.js';
+export * from './core/GameMode.js';
 
 // Rendering engines and asset loading.
 //

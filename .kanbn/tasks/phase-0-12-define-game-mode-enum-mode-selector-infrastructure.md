@@ -1,8 +1,8 @@
 ---
-created: 2026-11-24T03:22:40.357Z
-updated: 2026-12-04T06:57:44.758Z
-assigned: Qwen
 progress: 1
+created: 2026-11-24T03:22:40.357Z
+updated: 2026-12-04T16:37:59.738Z
+assigned: Qwen
 tags:
   - 'type:feature'
   - 'phase:0'
@@ -114,6 +114,11 @@ Implement the GameMode enum and mode selector infrastructure. This determines wh
   author: Kevin J. Duling
 - type: moved
   date: 2026-12-03T02:51:59.001Z
+  fromColumn: In Progress
+  toColumn: Done
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-04T16:37:59.656Z
   fromColumn: In Progress
   toColumn: Done
   author: Kevin J. Duling

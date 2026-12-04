@@ -1009,7 +1009,7 @@ describe('StageManager', () => {
   /**
    * Awake/start ordering.
    *
-   * main.ts used to fire addStage() without awaiting it and immediately call
+   * Main.ts used to fire addStage() without awaiting it and immediately call
    * setActiveStage(), which calls start(): the two lifecycle stages raced. It
    * worked only because GameStage.awake() happened to create its scene in the
    * first synchronous stretch after an await, so the microtasks lined up.
@@ -1034,7 +1034,7 @@ describe('StageManager', () => {
         ),
       });
 
-      // Mirrors the main.ts startup sequence: addStage is fired without
+      // Mirrors the Main.ts startup sequence: addStage is fired without
       // awaiting it, then setActiveStage is awaited immediately.
       const adding = stageManager.addStage(stage);
       const activating = stageManager.setActiveStage(stage);

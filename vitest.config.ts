@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 // mkcert, which would try to generate certificates) never load during tests.
 export default defineConfig({
   test: {
-    // src/main.ts builds a canvas and @babylonjs/inspector probes window
+    // src/Main.ts builds a canvas and @babylonjs/inspector probes window
     // APIs at import time, so tests need a DOM.
     environment: 'jsdom',
     // Runs before any test module is imported. Polyfills matchMedia, which

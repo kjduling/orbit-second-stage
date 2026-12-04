@@ -61,7 +61,7 @@ export class StageManager {
    *
    * `setActiveStage` awaits a stage's recorded promise before calling
    * `start()`, so `start()` can never run against an `awake()` that has not
-   * settled - even when the caller did not await `addStage`. The main.ts
+   * settled - even when the caller did not await `addStage`. The Main.ts
    * startup path used to rely on microtask timing for exactly this ordering.
    *
    * A WeakMap keeps the lookup tied to the stage's lifetime, and the promise

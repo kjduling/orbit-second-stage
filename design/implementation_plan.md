@@ -395,6 +395,25 @@ class RenderSystem implements ISystem {
 
 > **Rule:** Game logic never touches Babylon.js meshes directly. The RenderSystem is the single boundary between ECS data and Babylon.js rendering.
 
+### 2.9 Code Style Conventions
+
+| Rule | Convention | Examples |
+| --- | --- | --- |
+| **TypeScript files** | PascalCase (one symbol per file) | `Ship.ts`, `WeaponDef.ts`, `MissionParser.ts` |
+| **Test files** | PascalCase (matching source symbol) | `Timer.test.ts`, `Ship.test.ts`, `DebugMode.test.ts` |
+| **Class / interface / enum names** | PascalCase | `class Ship`, `interface IShip`, `enum GameState` |
+| **Public method / function names** | camelCase | `update()`, `createTimer()`, `eventBusEmit()` |
+| **Private fields** | camelCase with leading underscore | `_shadowGenerator`, `_activeMode` |
+| **Const / enum member values (string literals)** | PascalCase | `ORIGINAL = 'Original'`, `SECOND_STAGE = 'SecondStage'` |
+| **Interface names** | PascalCase with `I` prefix | `IGame`, `IShip`, `IInputManager` |
+| **Variable / local names** | camelCase, descriptive | `accumulator`, `fixedDeltaT`, `gameState` |
+| **Constants (module-level)** | UPPER_SNAKE_CASE | `SAVE_KEY`, `DEFAULT_MISSIONS`, `THETA` |
+| **Enum members** | UPPER_SNAKE_CASE | `GameState.MENU`, `GameMode.ORIGINAL` |
+
+> **Rule for string literal enum values:** Always use PascalCase — never kebab-case or lowercase. This keeps the runtime value consistent with the TypeScript symbol and avoids confusion between the enum member name (`ORIGINAL`) and its value (`'Original'`).
+
+> **Rule for file names in `src/`:** One class/interface/enum per file. File name matches the primary exported symbol (PascalCase). Barrel files (`index.ts`) re-export from deep paths — never add logic there.
+
 ---
 
 The project follows a modular structure where each game system lives in its own directory under `src/`. Here's the full layout:
@@ -412,7 +431,7 @@ orbit-second-stage/
 │   │   ├── EventBus.ts        # Event system (pub/sub)
 │   │   ├── RNG.ts             # Seeded PRNG (Mulberry32)
 │   │   ├── Logger.ts          # Structured logging
-│   │   ├── game-mode.ts       # GameMode enum + mode selector
+│   │   ├── GameMode.ts       # GameMode enum + mode selector
 │   │   │
 │   │   └── ecs/               # Entity Component System framework
 │   │       ├── World.ts       # ECS world: createEntity, destroyEntity, query
@@ -825,7 +844,7 @@ This section lists every source file and what it does. Use this as a checklist �
 | `src/core/EventBus.ts`  | Typed pub/sub event system: subscribe(), emit(), unsubscribe()                  |
 | `src/core/RNG.ts`       | Mulberry32 seeded PRNG: seed(), next(), nextInt(), nextFloat()                  |
 | `src/core/Logger.ts`    | Structured logging with levels: debug(), info(), warn(), error(), setLevel()    |
-| `src/core/game-mode.ts` | GameMode enum + mode selector: getActiveMode(), setMode(), getMissionPath(mode) |
+| `src/core/GameMode.ts` | GameMode enum + mode selector: getActiveMode(), setMode(), getMissionPath(mode) |
 
 > **Note about math:** We use `@babylonjs/core/Maths` for all Vector3 and Matrix4 operations. No custom math files are needed. Import as: `import { Vector3, Matrix } from '@babylonjs/core/Maths'`.
 
@@ -1512,7 +1531,7 @@ This is your task list. Work through the phases in order — each phase builds o
 | 0.8  | Implement `Logger` (structured, log levels)                                     | `tests/core/logger.test.ts` — log levels, output formatting                                             | ≥90% coverage                                                  |
 | 0.9  | Implement ECS framework: `World`, `Component`, `System`, `ComponentRegistry`    | `tests/core/ecs/world.test.ts` — entity creation, component add/remove, queries                         | ≥90% coverage                                                  |
 | 0.10 | Initialize Electron app (`electron/`)                                           | `npm run electron:start` opens window                                                                   | N/A                                                            |
-| 0.11 | Define `GameMode` enum + mode selector infrastructure                           | `src/core/game-mode.ts` — Original / Second Stage toggle, save tracking                                 | `tests/core/game-mode.test.ts`                                 |
+| 0.11 | Define `GameMode` enum + mode selector infrastructure                           | `src/core/GameMode.ts` — Original / Second Stage toggle, save tracking                                 | `tests/core/game-mode.test.ts`                                 |
 | 0.12 | Create mission directory structure (`data/missions/original/`, `second-stage/`) | Mission loader resolves correct set based on active mode                                                | `tests/core/mission-loader.test.ts` — path resolution per mode |
 
 > **Tip for task 0.4:** You're not writing any math code here. Just write a test that imports `BABYLON.Vector3` and `BABYLON.Matrix`, creates some vectors, does arithmetic, and asserts the results match expected values. This proves the Babylon.js math primitives work correctly in your test environment.
