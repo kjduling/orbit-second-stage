@@ -15,10 +15,6 @@
  * @returns True when debug logging and the Babylon inspector should be enabled.
  */
 export function isDebugEnabled(): boolean {
-    const urlParams = new URLSearchParams(globalThis.location.search);
-    return (
-        urlParams.has("debug") ||
-        urlParams.has("dev") ||
-        import.meta.env.VITE_DEBUG === "true"
-    );
+  const urlParams = new URLSearchParams(globalThis.location.search);
+  return urlParams.has('debug') || urlParams.has('dev') || import.meta.env.VITE_DEBUG === 'true';
 }

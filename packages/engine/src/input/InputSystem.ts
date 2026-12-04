@@ -1,19 +1,19 @@
-import { KeyboardEventTypes } from "@babylonjs/core/Events/keyboardEvents.js";
-import { Scene } from "@babylonjs/core/scene.js";
-import { InputAction } from "./InputAction.js";
-import type { KeyBindingMap } from "./InputAction.js";
-import type { InputActionCallback, InputSource } from "./InputSource.js";
+import { KeyboardEventTypes } from '@babylonjs/core/Events/keyboardEvents.js';
+import type { Scene } from '@babylonjs/core/scene.js';
+import { InputAction } from './InputAction.js';
+import type { KeyBindingMap } from './InputAction.js';
+import type { InputActionCallback, InputSource } from './InputSource.js';
 
 /**
  * Default key bindings for input actions.
  * Maps each action to a default keyboard key.
  */
 const defaultBindings: KeyBindingMap = {
-  MoveForward: "KeyW",
-  MoveBackward: "KeyS",
-  MoveLeft: "KeyA",
-  MoveRight: "KeyD",
-  Jump: "Space",
+  MoveForward: 'KeyW',
+  MoveBackward: 'KeyS',
+  MoveLeft: 'KeyA',
+  MoveRight: 'KeyD',
+  Jump: 'Space',
 };
 
 /**
@@ -38,11 +38,11 @@ export class InputSystem implements InputSource {
     this.bindings = bindings;
 
     // initialize listener sets
-    Object.values(InputAction).forEach(action => {
+    Object.values(InputAction).forEach((action) => {
       this.listeners.set(action, new Set());
     });
 
-    this.scene.onKeyboardObservable.add(info => {
+    this.scene.onKeyboardObservable.add((info) => {
       const key = info.event.code;
 
       if (info.type === KeyboardEventTypes.KEYDOWN) {
@@ -66,7 +66,7 @@ export class InputSystem implements InputSource {
     for (const action in this.bindings) {
       if (this.bindings[action as InputAction] === key) {
         const callbacks = this.listeners.get(action as InputAction)!;
-        callbacks.forEach(cb => cb(active));
+        callbacks.forEach((cb) => cb(active));
       }
     }
   }

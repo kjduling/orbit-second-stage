@@ -1,5 +1,5 @@
-import type { Engine } from "@babylonjs/core/Engines/engine.js";
-import type { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine.js";
+import type { Engine } from '@babylonjs/core/Engines/engine.js';
+import type { WebGPUEngine } from '@babylonjs/core/Engines/webgpuEngine.js';
 
 /**
  * The WebGL engine options type, taken from the Engine constructor itself so it
@@ -23,14 +23,14 @@ export type WebGpuEngineOptions = NonNullable<ConstructorParameters<typeof WebGP
  * value is valid in both.
  */
 export const SHARED_ENGINE_OPTIONS = {
-    antialias: true,
-    adaptToDeviceRatio: true,
-    audioEngine: true,
-    useHighPrecisionMatrix: true,
-    premultipliedAlpha: true,
-    doNotHandleContextLost: false,
-    stencil: true,
-    powerPreference: "high-performance",
+  antialias: true,
+  adaptToDeviceRatio: true,
+  audioEngine: true,
+  useHighPrecisionMatrix: true,
+  premultipliedAlpha: true,
+  doNotHandleContextLost: false,
+  stencil: true,
+  powerPreference: 'high-performance',
 } as const;
 
 /**
@@ -40,9 +40,9 @@ export const SHARED_ENGINE_OPTIONS = {
  * of the settings shared with WebGPU.
  */
 export const WEBGL_ENGINE_OPTIONS: WebGlEngineOptions = {
-    ...SHARED_ENGINE_OPTIONS,
-    preserveDrawingBuffer: true,
-    alpha: true,
+  ...SHARED_ENGINE_OPTIONS,
+  preserveDrawingBuffer: true,
+  alpha: true,
 };
 
 /**
@@ -53,5 +53,5 @@ export const WEBGL_ENGINE_OPTIONS: WebGlEngineOptions = {
  * ignored.
  */
 export const WEBGPU_ENGINE_OPTIONS: WebGpuEngineOptions = {
-    ...SHARED_ENGINE_OPTIONS,
+  ...SHARED_ENGINE_OPTIONS,
 };

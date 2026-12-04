@@ -1,10 +1,10 @@
-import { GameObject } from "../GameObject.js";
-import type { Lifecycle } from "../interfaces/Lifecycle.js";
+import type { GameObject } from '../GameObject.js';
+import type { Lifecycle } from '../interfaces/Lifecycle.js';
 
 /**
  * Abstract base class for all components in the game engine.
  * Components are the building blocks of game objects and contain the logic and behavior.
- * 
+ *
  * Important constraints:
  * - All components MUST be attached to a GameObject to function
  * - Components CANNOT have children components (use GameObject composition instead)

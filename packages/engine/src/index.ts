@@ -9,23 +9,23 @@
 // tsc and Vite both resolve them back to the TypeScript sources.
 
 // Object model and lifecycle contracts
-export * from "./GameObject.js";
-export * from "./components/Component.js";
-export * from "./interfaces/Lifecycle.js";
+export * from './GameObject.js';
+export * from './components/Component.js';
+export * from './interfaces/Lifecycle.js';
 
 // Stages and the frame loop
-export * from "./Stage.js";
-export * from "./StageManager.js";
-export * from "./FrameScheduler.js";
+export * from './Stage.js';
+export * from './StageManager.js';
+export * from './FrameScheduler.js';
 
 // Built-in components
-export * from "./components/VisualComponent.js";
-export * from "./components/CharacterMovement.js";
+export * from './components/VisualComponent.js';
+export * from './components/CharacterMovement.js';
 
 // Input
-export * from "./input/InputAction.js";
-export * from "./input/InputSource.js";
-export * from "./input/InputSystem.js";
+export * from './input/InputAction.js';
+export * from './input/InputSource.js';
+export * from './input/InputSystem.js';
 
 // Rendering engines and asset loading.
 //
@@ -33,8 +33,8 @@ export * from "./input/InputSystem.js";
 // no Babylon engine or loader import themselves. The concrete WebGPU/WebGL
 // candidates below do import @babylonjs/core, but the app builds Main with
 // them, so consumers get everything through this one entry point.
-export * from "./engines/EngineCandidate.js";
-export * from "./engines/EngineFactory.js";
-export * from "./engines/WebGpuEngineCandidate.js";
-export * from "./engines/WebGlEngineCandidate.js";
-export * from "./loading/BuiltInLoaderRegistrar.js";
+export * from './engines/EngineCandidate.js';
+export * from './engines/EngineFactory.js';
+export * from './engines/WebGpuEngineCandidate.js';
+export * from './engines/WebGlEngineCandidate.js';
+export * from './loading/BuiltInLoaderRegistrar.js';

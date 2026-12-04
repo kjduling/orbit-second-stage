@@ -1,7 +1,7 @@
-import { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import { Scene } from "@babylonjs/core/scene.js";
-import { Component } from "./Component.js";
-import { Logger } from "@orbit-second-stage/logger";
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import type { Scene } from '@babylonjs/core/scene.js';
+import { Component } from './Component.js';
+import { Logger } from '@orbit-second-stage/logger';
 
 /**
  * Represents a visual component that can be attached to a GameObject.

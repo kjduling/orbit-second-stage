@@ -1,5 +1,5 @@
-import { Logger } from "@orbit-second-stage/logger";
-import { Main } from "./main";
+import { Logger } from '@orbit-second-stage/logger';
+import { Main } from './main';
 
 /**
  * App entry point.
@@ -10,17 +10,17 @@ import { Main } from "./main";
  * and it is what `index.html` loads.
  */
 export function bootstrap(): void {
-    const main = new Main();
-    try {
-        main.initialize().catch(error => {
-            Logger.error('Unhandled error during game initialization', error);
+  const main = new Main();
+  try {
+    main.initialize().catch((error) => {
+      Logger.error('Unhandled error during game initialization', error);
 
-            // Display fallback error UI if initialization fails completely
-            showStartupFailure();
-        });
-    } catch (error) {
-        Logger.error('Synchronous error during game initialization', error);
-    }
+      // Display fallback error UI if initialization fails completely
+      showStartupFailure();
+    });
+  } catch (error) {
+    Logger.error('Synchronous error during game initialization', error);
+  }
 }
 
 /**
@@ -29,8 +29,8 @@ export function bootstrap(): void {
  * escapes that path.
  */
 function showStartupFailure(): void {
-    const errorDiv = document.createElement('div');
-    errorDiv.style.cssText = `
+  const errorDiv = document.createElement('div');
+  errorDiv.style.cssText = `
         position: fixed;
         top: 50%;
         left: 50%;
@@ -43,7 +43,7 @@ function showStartupFailure(): void {
         text-align: center;
         z-index: 1000;
     `;
-    errorDiv.innerHTML = `
+  errorDiv.innerHTML = `
         <h2>Game Failed to Start</h2>
         <p>A critical error occurred during initialization.</p>
         <button onclick="location.reload()" style="
@@ -56,7 +56,7 @@ function showStartupFailure(): void {
             margin-top: 10px;
         ">Reload</button>
     `;
-    document.body.appendChild(errorDiv);
+  document.body.appendChild(errorDiv);
 }
 
 bootstrap();

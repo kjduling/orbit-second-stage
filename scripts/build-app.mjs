@@ -1,5 +1,5 @@
-import { build } from "esbuild";
-import { appBuildTargets } from "./electron-build.mjs";
+import { build } from 'esbuild';
+import { appBuildTargets } from './electron-build.mjs';
 
 // One-shot build of the Electron main and preload bundles into dist-electron/.
 // Used by the `build:app` npm script; app-dev.mjs reuses the same options in

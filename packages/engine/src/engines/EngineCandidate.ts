@@ -1,4 +1,4 @@
-import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
+import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine.js';
 
 /**
  * A strategy for producing one kind of rendering engine.
@@ -13,25 +13,25 @@ import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
  * {@link EngineFactory}.
  */
 export interface EngineCandidate {
-    /**
-     * Human-readable name used when logging which engine was created, e.g.
-     * "WebGPU" or "WebGL". It must describe the engine this candidate actually
-     * builds: a candidate that constructs the WebGL engine must not claim to be
-     * WebGPU.
-     */
-    readonly name: string;
+  /**
+   * Human-readable name used when logging which engine was created, e.g.
+   * "WebGPU" or "WebGL". It must describe the engine this candidate actually
+   * builds: a candidate that constructs the WebGL engine must not claim to be
+   * WebGPU.
+   */
+  readonly name: string;
 
-    /**
-     * Whether this engine can run on the current device.
-     * @returns True when the engine is usable here. A promise is allowed because
-     * WebGPU support requires an asynchronous adapter probe.
-     */
-    isSupported(): boolean | Promise<boolean>;
+  /**
+   * Whether this engine can run on the current device.
+   * @returns True when the engine is usable here. A promise is allowed because
+   * WebGPU support requires an asynchronous adapter probe.
+   */
+  isSupported(): boolean | Promise<boolean>;
 
-    /**
-     * Builds the engine.
-     * @param canvas Canvas the engine renders into.
-     * @returns The created engine.
-     */
-    create(canvas: HTMLCanvasElement): AbstractEngine | Promise<AbstractEngine>;
+  /**
+   * Builds the engine.
+   * @param canvas Canvas the engine renders into.
+   * @returns The created engine.
+   */
+  create(canvas: HTMLCanvasElement): AbstractEngine | Promise<AbstractEngine>;
 }

@@ -2,7 +2,7 @@
  * Defines the lifecycle interface for components in the game engine.
  * All components can implement these methods to participate in the game loop.
  * Methods support both synchronous and asynchronous execution.
- * 
+ *
  * Execution order:
  * - awake() (once, when component is created)
  * - start() (once, before first frame)
@@ -10,7 +10,6 @@
  * - destroy() (once, when component is removed)
  */
 export interface Lifecycle {
-
   /**
    * Called once when the component is first created and added to a GameObject.
    * Use this for initialization that doesn't depend on other components.

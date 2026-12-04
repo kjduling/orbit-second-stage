@@ -1,12 +1,12 @@
-import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
-import { Scene } from "@babylonjs/core/scene.js";
-import { Component } from "./components/Component.js";
-import { Logger } from "@orbit-second-stage/logger";
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import type { Scene } from '@babylonjs/core/scene.js';
+import type { Component } from './components/Component.js';
+import { Logger } from '@orbit-second-stage/logger';
 
 /**
  * Represents a game object in the scene hierarchy.
  * GameObjects are containers for components and can be organized in parent-child relationships.
- * 
+ *
  * Key features:
  * - Component-based architecture for modular functionality
  * - Hierarchical parent-child relationships with transform inheritance
@@ -73,7 +73,7 @@ export class GameObject {
    */
   public constructor(name: string, scene: Scene) {
     this._name = name;
-    this._transform = new TransformNode(name + "_transform", scene);
+    this._transform = new TransformNode(name + '_transform', scene);
   }
 
   /**
@@ -253,7 +253,7 @@ export class GameObject {
 
     const results = await Promise.allSettled(pending);
     const failures = results.filter(
-      (result): result is PromiseRejectedResult => result.status === "rejected"
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
     );
 
     if (!ignoreErrors && failures.length > 0) {
@@ -264,8 +264,8 @@ export class GameObject {
     if (ignoreErrors && failures.length > 0) {
       for (const failure of failures) {
         Logger.error(
-          "Component lifecycle catch-up failed while tearing down the GameObject",
-          failure.reason
+          'Component lifecycle catch-up failed while tearing down the GameObject',
+          failure.reason,
         );
       }
     }
@@ -280,7 +280,7 @@ export class GameObject {
    */
   public addChild(child: GameObject): void {
     if (child.parent) {
-      child.parent.children = child.parent.children.filter(c => c !== child);
+      child.parent.children = child.parent.children.filter((c) => c !== child);
     }
     child.parent = this;
     this.children.push(child);
@@ -292,7 +292,7 @@ export class GameObject {
    * @param child The child GameObject to remove
    */
   public removeChild(child: GameObject): void {
-    this.children = this.children.filter(c => c !== child);
+    this.children = this.children.filter((c) => c !== child);
     child.parent = undefined;
     child.transform.parent = null;
   }
@@ -307,11 +307,9 @@ export class GameObject {
     if (this._awakeCalled) return;
     this._awakeCalled = true;
 
-    const componentPromises = this.components
-      .map(c => Promise.resolve(c.awake()));
+    const componentPromises = this.components.map((c) => Promise.resolve(c.awake()));
 
-    const childPromises = this.children
-      .map(child => child.awake());
+    const childPromises = this.children.map((child) => child.awake());
 
     await Promise.all([...componentPromises, ...childPromises]);
   }
@@ -326,11 +324,9 @@ export class GameObject {
 
     await this.settlePendingLifecycle();
 
-    const componentPromises = this.components
-      .map(c => Promise.resolve(c.start()));
+    const componentPromises = this.components.map((c) => Promise.resolve(c.start()));
 
-    const childPromises = this.children
-      .map(child => child.start());
+    const childPromises = this.children.map((child) => child.start());
 
     await Promise.all([...componentPromises, ...childPromises]);
   }
@@ -344,11 +340,10 @@ export class GameObject {
     await this.settlePendingLifecycle();
 
     const componentPromises = this.components
-      .map(c => c.earlyUpdate?.(dt))
+      .map((c) => c.earlyUpdate?.(dt))
       .filter((promise): promise is Promise<void> => promise !== undefined);
 
-    const childPromises = this.children
-      .map(child => child.earlyUpdate(dt));
+    const childPromises = this.children.map((child) => child.earlyUpdate(dt));
 
     await Promise.all([...componentPromises, ...childPromises]);
   }
@@ -362,11 +357,10 @@ export class GameObject {
     await this.settlePendingLifecycle();
 
     const componentPromises = this.components
-      .map(c => c.update?.(dt))
+      .map((c) => c.update?.(dt))
       .filter((promise): promise is Promise<void> => promise !== undefined);
 
-    const childPromises = this.children
-      .map(child => child.update(dt));
+    const childPromises = this.children.map((child) => child.update(dt));
 
     await Promise.all([...componentPromises, ...childPromises]);
   }
@@ -380,11 +374,10 @@ export class GameObject {
     await this.settlePendingLifecycle();
 
     const componentPromises = this.components
-      .map(c => c.lateUpdate?.(dt))
+      .map((c) => c.lateUpdate?.(dt))
       .filter((promise): promise is Promise<void> => promise !== undefined);
 
-    const childPromises = this.children
-      .map(child => child.lateUpdate(dt));
+    const childPromises = this.children.map((child) => child.lateUpdate(dt));
 
     await Promise.all([...componentPromises, ...childPromises]);
   }
@@ -405,11 +398,10 @@ export class GameObject {
     await this.settlePendingLifecycle(true);
 
     const componentPromises = this.components
-      .map(c => c.deactivate?.())
+      .map((c) => c.deactivate?.())
       .filter((promise): promise is Promise<void> => promise !== undefined);
 
-    const childPromises = this.children
-      .map(child => child.deactivate());
+    const childPromises = this.children.map((child) => child.deactivate());
 
     await Promise.all([...componentPromises, ...childPromises]);
   }
@@ -445,11 +437,10 @@ export class GameObject {
     const children = [...this.children];
 
     const componentPromises = this.components
-      .map(c => c.destroy?.())
+      .map((c) => c.destroy?.())
       .filter((promise): promise is Promise<void> => promise !== undefined);
 
-    const childPromises = children
-      .map(child => child.destroy());
+    const childPromises = children.map((child) => child.destroy());
 
     await Promise.all([...componentPromises, ...childPromises]);
 

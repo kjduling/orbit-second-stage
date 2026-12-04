@@ -3,11 +3,11 @@
  * These actions are mapped to keyboard keys through the InputSystem.
  */
 export enum InputAction {
-  MoveForward = "MoveForward",
-  MoveBackward = "MoveBackward",
-  MoveLeft = "MoveLeft",
-  MoveRight = "MoveRight",
-  Jump = "Jump",
+  MoveForward = 'MoveForward',
+  MoveBackward = 'MoveBackward',
+  MoveLeft = 'MoveLeft',
+  MoveRight = 'MoveRight',
+  Jump = 'Jump',
 }
 
 /**

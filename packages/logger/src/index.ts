@@ -8,4 +8,4 @@
 // plain Node ESM (module: "NodeNext"), which needs them on relative specifiers.
 // tsc and Vite both resolve them back to the TypeScript sources.
 
-export * from "./Logger.js";
+export * from './Logger.js';

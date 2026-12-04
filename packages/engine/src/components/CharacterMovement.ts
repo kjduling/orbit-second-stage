@@ -1,6 +1,6 @@
-import { Component } from "./Component.js";
-import { InputAction } from "../input/InputAction.js";
-import type { InputSource } from "../input/InputSource.js";
+import { Component } from './Component.js';
+import { InputAction } from '../input/InputAction.js';
+import type { InputSource } from '../input/InputSource.js';
 
 /**
  * Largest delta time, in seconds, that a single update is allowed to apply.
@@ -68,7 +68,7 @@ export class CharacterMovementComponent extends Component {
     super();
 
     if (!input) {
-      throw new Error("CharacterMovementComponent requires an InputSource");
+      throw new Error('CharacterMovementComponent requires an InputSource');
     }
   }
 

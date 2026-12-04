@@ -1,4 +1,4 @@
-import { InputAction } from "./InputAction.js";
+import type { InputAction } from './InputAction.js';
 
 /**
  * Callback invoked when the held state of an {@link InputAction} changes.

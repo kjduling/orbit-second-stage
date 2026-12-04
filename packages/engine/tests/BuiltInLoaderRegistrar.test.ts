@@ -7,31 +7,31 @@ import { BuiltInLoaderRegistrar } from '../src/loading/BuiltInLoaderRegistrar.js
  * now owns the "once" guarantee, however many times it is asked to run.
  */
 describe('BuiltInLoaderRegistrar', () => {
-    it('does not run the callback until it is asked to', () => {
-        const register = vi.fn();
+  it('does not run the callback until it is asked to', () => {
+    const register = vi.fn();
 
-        new BuiltInLoaderRegistrar(register);
+    new BuiltInLoaderRegistrar(register);
 
-        expect(register).not.toHaveBeenCalled();
-    });
+    expect(register).not.toHaveBeenCalled();
+  });
 
-    it('runs the injected callback exactly once across repeated calls', () => {
-        const register = vi.fn();
-        const registrar = new BuiltInLoaderRegistrar(register);
+  it('runs the injected callback exactly once across repeated calls', () => {
+    const register = vi.fn();
+    const registrar = new BuiltInLoaderRegistrar(register);
 
-        registrar.registerOnce();
-        registrar.registerOnce();
-        registrar.registerOnce();
+    registrar.registerOnce();
+    registrar.registerOnce();
+    registrar.registerOnce();
 
-        expect(register).toHaveBeenCalledTimes(1);
-    });
+    expect(register).toHaveBeenCalledTimes(1);
+  });
 
-    it('runs the callback it was given', () => {
-        const calls: string[] = [];
-        const registrar = new BuiltInLoaderRegistrar(() => calls.push('registered'));
+  it('runs the callback it was given', () => {
+    const calls: string[] = [];
+    const registrar = new BuiltInLoaderRegistrar(() => calls.push('registered'));
 
-        registrar.registerOnce();
+    registrar.registerOnce();
 
-        expect(calls).toEqual(['registered']);
-    });
+    expect(calls).toEqual(['registered']);
+  });
 });

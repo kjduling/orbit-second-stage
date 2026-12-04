@@ -9,23 +9,23 @@
  * constructs a single instance and calls {@link registerOnce} during startup.
  */
 export class BuiltInLoaderRegistrar {
-    /** Whether the registration callback has already run. */
-    private registered = false;
+  /** Whether the registration callback has already run. */
+  private registered = false;
 
-    /**
-     * @param register The registration callback to run at most once.
-     */
-    public constructor(private readonly register: () => void) {}
+  /**
+   * @param register The registration callback to run at most once.
+   */
+  public constructor(private readonly register: () => void) {}
 
-    /**
-     * Runs the registration callback, unless it has already run.
-     */
-    public registerOnce(): void {
-        if (this.registered) {
-            return;
-        }
-
-        this.registered = true;
-        this.register();
+  /**
+   * Runs the registration callback, unless it has already run.
+   */
+  public registerOnce(): void {
+    if (this.registered) {
+      return;
     }
+
+    this.registered = true;
+    this.register();
+  }
 }
