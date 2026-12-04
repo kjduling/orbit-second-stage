@@ -7,7 +7,7 @@ tags:
   - 'priority:high'
   - 'area:build'
 created: 2026-12-02T05:42:38.533Z
-updated: 2026-12-03T05:40:18.763Z
+updated: 2026-12-04T05:34:01.133Z
 completed: 2026-12-03T05:40:18.707Z
 ---
 
@@ -70,5 +70,10 @@ Copy the zurn logger package from `~/Dev/BabylonJS/zurn/packages/logger/` into o
 - type: moved
   date: 2026-12-03T05:40:18.707Z
   fromColumn: Ready
+  toColumn: Done
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-04T05:34:01.133Z
+  fromColumn: In Progress
   toColumn: Done
   author: Kevin J. Duling

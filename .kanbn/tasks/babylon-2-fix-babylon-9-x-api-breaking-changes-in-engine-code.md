@@ -8,7 +8,7 @@ tags:
   - 'priority:critical'
   - 'area:engine'
 created: 2026-12-02T05:43:57.681Z
-updated: 2026-12-03T06:02:37.464Z
+updated: 2026-12-04T05:34:43.767Z
 started: 2026-12-03T06:00:37.796Z
 completed: 2026-12-03T06:02:37.404Z
 ---
@@ -85,6 +85,11 @@ Fix any Babylon.js 9.x API breaking changes in the engine code. Key areas to che
   author: Kevin J. Duling
 - type: moved
   date: 2026-12-03T06:02:37.404Z
+  fromColumn: In Progress
+  toColumn: Done
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-04T05:34:43.767Z
   fromColumn: In Progress
   toColumn: Done
   author: Kevin J. Duling

@@ -8,7 +8,7 @@ tags:
   - 'priority:critical'
   - 'area:engine'
 created: 2026-12-02T05:43:32.653Z
-updated: 2026-12-03T05:59:09.097Z
+updated: 2026-12-04T05:34:41.602Z
 started: 2026-12-03T05:55:21.836Z
 completed: 2026-12-03T05:59:09.044Z
 ---
@@ -72,6 +72,11 @@ Update all `@babylonjs/*` dependencies from version 7.x to 9.x across the entire
   author: Kevin J. Duling
 - type: moved
   date: 2026-12-03T05:59:09.044Z
+  fromColumn: In Progress
+  toColumn: Done
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-04T05:34:41.602Z
   fromColumn: In Progress
   toColumn: Done
   author: Kevin J. Duling

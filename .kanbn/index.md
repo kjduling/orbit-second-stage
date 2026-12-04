@@ -102,19 +102,19 @@ completedColumns:
 
 - [add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan](tasks/add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan.md)
 - [phase-0-12-define-game-mode-enum-mode-selector-infrastructure](tasks/phase-0-12-define-game-mode-enum-mode-selector-infrastructure.md)
-- [phase-0-10-initialize-electron-app](tasks/phase-0-10-initialize-electron-app.md)
-- [mono-1-create-monorepo-structure-—-packages-directory-workspaces-config-tsconfig-project-references](tasks/mono-1-create-monorepo-structure-—-packages-directory-workspaces-config-tsconfig-project-references.md)
-- [mono-2-copy-zurn-engine-to-orbit-engine-—-rename-package-update-imports](tasks/mono-2-copy-zurn-engine-to-orbit-engine-—-rename-package-update-imports.md)
-- [mono-3-copy-zurn-logger-to-orbit-logger-—-merge-with-orbit-s-existing-logger-ts](tasks/mono-3-copy-zurn-logger-to-orbit-logger-—-merge-with-orbit-s-existing-logger-ts.md)
-- [mono-4-verify-monorepo-—-npm-install-workspace-graph-existing-tests-pass](tasks/mono-4-verify-monorepo-—-npm-install-workspace-graph-existing-tests-pass.md)
-- [babylon-1-update-all-babylonjs-dependencies-from-7-x-to-9-x](tasks/babylon-1-update-all-babylonjs-dependencies-from-7-x-to-9-x.md)
-- [babylon-2-fix-babylon-9-x-api-breaking-changes-in-engine-code](tasks/babylon-2-fix-babylon-9-x-api-breaking-changes-in-engine-code.md)
-- [babylon-3-run-full-engine-test-suite-—-fix-failures-verify-clean-build](tasks/babylon-3-run-full-engine-test-suite-—-fix-failures-verify-clean-build.md)
 - [util-1-implement-clock-—-fixed-timestep-accumulator-with-interpolation-factor](tasks/util-1-implement-clock-—-fixed-timestep-accumulator-with-interpolation-factor.md)
 
 ## Done
 
 - [phase-0-9-implement-logger-structured-log-levels](tasks/phase-0-9-implement-logger-structured-log-levels.md)
 - [phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](tasks/phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
+- [babylon-3-run-full-engine-test-suite-—-fix-failures-verify-clean-build](tasks/babylon-3-run-full-engine-test-suite-—-fix-failures-verify-clean-build.md)
+- [babylon-2-fix-babylon-9-x-api-breaking-changes-in-engine-code](tasks/babylon-2-fix-babylon-9-x-api-breaking-changes-in-engine-code.md)
+- [babylon-1-update-all-babylonjs-dependencies-from-7-x-to-9-x](tasks/babylon-1-update-all-babylonjs-dependencies-from-7-x-to-9-x.md)
+- [phase-0-10-initialize-electron-app](tasks/phase-0-10-initialize-electron-app.md)
 - [phase-0-3-set-up-eslint-prettier-config](tasks/phase-0-3-set-up-eslint-prettier-config.md)
+- [mono-4-verify-monorepo-—-npm-install-workspace-graph-existing-tests-pass](tasks/mono-4-verify-monorepo-—-npm-install-workspace-graph-existing-tests-pass.md)
+- [mono-3-copy-zurn-logger-to-orbit-logger-—-merge-with-orbit-s-existing-logger-ts](tasks/mono-3-copy-zurn-logger-to-orbit-logger-—-merge-with-orbit-s-existing-logger-ts.md)
+- [mono-1-create-monorepo-structure-—-packages-directory-workspaces-config-tsconfig-project-references](tasks/mono-1-create-monorepo-structure-—-packages-directory-workspaces-config-tsconfig-project-references.md)
+- [mono-2-copy-zurn-engine-to-orbit-engine-—-rename-package-update-imports](tasks/mono-2-copy-zurn-engine-to-orbit-engine-—-rename-package-update-imports.md)
 - [phase-0-2-create-vitest-config-ts-with-coverage-thresholds](tasks/phase-0-2-create-vitest-config-ts-with-coverage-thresholds.md)

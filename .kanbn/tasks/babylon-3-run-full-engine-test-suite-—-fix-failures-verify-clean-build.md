@@ -8,7 +8,7 @@ tags:
   - 'priority:high'
   - 'area:engine'
 created: 2026-12-02T05:44:20.291Z
-updated: 2026-12-03T06:04:53.703Z
+updated: 2026-12-04T05:34:45.933Z
 started: 2026-12-03T06:03:36.821Z
 completed: 2026-12-03T06:04:53.653Z
 ---
@@ -65,6 +65,11 @@ Run the full engine test suite and fix any failures caused by the Babylon.js 9.x
   author: Kevin J. Duling
 - type: moved
   date: 2026-12-03T06:04:53.653Z
+  fromColumn: In Progress
+  toColumn: Done
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-04T05:34:45.933Z
   fromColumn: In Progress
   toColumn: Done
   author: Kevin J. Duling

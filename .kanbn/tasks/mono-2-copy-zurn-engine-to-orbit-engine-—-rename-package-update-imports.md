@@ -7,7 +7,7 @@ tags:
   - 'priority:critical'
   - 'area:build'
 created: 2026-12-02T05:42:07.030Z
-updated: 2026-12-03T05:38:41.682Z
+updated: 2026-12-04T05:33:56.733Z
 started: 2026-12-03T05:14:58.222Z
 completed: 2026-12-03T05:38:41.585Z
 ---
@@ -73,6 +73,11 @@ Copy the zurn engine package from `~/Dev/BabylonJS/zurn/packages/engine/` into o
   author: Kevin J. Duling
 - type: moved
   date: 2026-12-03T05:38:41.585Z
+  fromColumn: In Progress
+  toColumn: Done
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-04T05:33:56.733Z
   fromColumn: In Progress
   toColumn: Done
   author: Kevin J. Duling
