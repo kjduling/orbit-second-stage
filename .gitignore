@@ -16,6 +16,12 @@ release
 *.local
 *.tsbuildinfo
 
+# Husky internal state (proxy hooks)
+.husky/_
+
+# Npx artifact (treats --version as a package name)
+--version
+
 # TypeDoc output. NOT "docs" - docs/ holds the committed game design suite.
 api-docs
 

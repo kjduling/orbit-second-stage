@@ -29,7 +29,8 @@
     "test:coverage": "npm run test:coverage --workspaces --if-present && vitest run --coverage",
     "lint": "eslint .",
     "docs": "typedoc --entryPointStrategy expand src",
-    "docs:serve": "typedoc --entryPointStrategy expand src && python -m http.server 8080 --directory api-docs"
+    "docs:serve": "typedoc --entryPointStrategy expand src && python -m http.server 8080 --directory api-docs",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@babylonjs/core": "^9.29.0",
@@ -52,6 +53,9 @@
     "fsevents@2.3.3": true,
     "esbuild": true,
     "electron-winstaller": true
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": "eslint --fix"
   },
   "build": {
     "appId": "games.dustdevil.orbit-second-stage",
