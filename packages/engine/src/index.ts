@@ -30,6 +30,9 @@ export * from './input/InputSystem.js';
 // Time
 export * from './time/Clock.js';
 
+// Game mode
+export * from './core/game-mode.js';
+
 // Rendering engines and asset loading.
 //
 // EngineFactory and BuiltInLoaderRegistrar are the injection points: they hold

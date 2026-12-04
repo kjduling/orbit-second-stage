@@ -1,13 +1,13 @@
 ---
-progress: 1
+created: 2026-11-24T03:22:40.357Z
+updated: 2026-12-04T06:57:44.758Z
 assigned: Qwen
+progress: 1
 tags:
   - 'type:feature'
   - 'phase:0'
   - 'area:core'
   - 'priority:high'
-created: 2026-11-24T03:22:40.357Z
-updated: 2026-12-03T02:51:59.089Z
 started: 2026-12-02T16:40:58.790Z
 completed: 2026-12-02T16:53:58.224Z
 ---

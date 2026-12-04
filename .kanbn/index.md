@@ -100,7 +100,6 @@ completedColumns:
 
 ## In Progress
 
-- [add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan](tasks/add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan.md)
 - [phase-0-12-define-game-mode-enum-mode-selector-infrastructure](tasks/phase-0-12-define-game-mode-enum-mode-selector-infrastructure.md)
 
 ## Done
@@ -118,3 +117,4 @@ completedColumns:
 - [mono-2-copy-zurn-engine-to-orbit-engine-—-rename-package-update-imports](tasks/mono-2-copy-zurn-engine-to-orbit-engine-—-rename-package-update-imports.md)
 - [phase-0-2-create-vitest-config-ts-with-coverage-thresholds](tasks/phase-0-2-create-vitest-config-ts-with-coverage-thresholds.md)
 - [util-1-implement-clock-—-fixed-timestep-accumulator-with-interpolation-factor](tasks/util-1-implement-clock-—-fixed-timestep-accumulator-with-interpolation-factor.md)
+- [add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan](tasks/add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan.md)
