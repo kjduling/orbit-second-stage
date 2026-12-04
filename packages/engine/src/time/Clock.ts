@@ -46,7 +46,7 @@ export class Clock {
     // Maximum accumulator to prevent spiral of death on tab reactivation.
     // Cap at 2*fixedDeltaT so we never fall behind by more than 2 physics steps.
     if (this._accumulator > this._fixedDeltaT * 2) {
-      this._accumulator = 0;
+      this._accumulator = this._fixedDeltaT * 2;
     }
   }
 

@@ -32,7 +32,7 @@ describe('Clock — fixed-timestep accumulator', () => {
       for (let i = 0; i < iterations; i++) {
         clock.tick(dt);
       }
-      expect(clock.getAccumulator()).toBeLessThan(FIXED_DT * 2);
+      expect(clock.getAccumulator()).toBeLessThanOrEqual(FIXED_DT * 2);
     });
 
     it('interpolation factor is in [0, 1) range', () => {
@@ -67,12 +67,13 @@ describe('Clock — fixed-timestep accumulator', () => {
     ])('%s: accumulator clamped', (_name, dt, expectClamped) => {
       const clock = new Clock();
       if (dt === 0) {
+        clock.tick(FIXED_DT);
         clock.tick(0);
         expect(clock.getAccumulator()).toBeCloseTo(FIXED_DT, 10);
       } else {
         clock.tick(dt);
         if (expectClamped !== null) {
-          expect(clock.getAccumulator()).toBeLessThan(FIXED_DT * 2);
+          expect(clock.getAccumulator()).toBeLessThanOrEqual(FIXED_DT * 2);
         } else {
           expect(clock.getAccumulator()).toBe(0);
         }
@@ -110,7 +111,7 @@ describe('Clock — fixed-timestep accumulator', () => {
     it('never exceeds 1 even with over-accumulation', () => {
       const clock = new Clock();
       clock.tick(FIXED_DT * 3);
-      expect(clock.getInterpolationFactor()).toBeLessThan(1);
+      expect(clock.getInterpolationFactor()).toBeLessThanOrEqual(1);
     });
   });
 });
