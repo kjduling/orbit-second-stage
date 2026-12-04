@@ -27,6 +27,9 @@ export * from './input/InputAction.js';
 export * from './input/InputSource.js';
 export * from './input/InputSystem.js';
 
+// Time
+export * from './time/Clock.js';
+
 // Rendering engines and asset loading.
 //
 // EngineFactory and BuiltInLoaderRegistrar are the injection points: they hold

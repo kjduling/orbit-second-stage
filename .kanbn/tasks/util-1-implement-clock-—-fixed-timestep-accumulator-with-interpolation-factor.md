@@ -1,12 +1,13 @@
 ---
-progress: 0
+progress: 1
+completeSubTasks: true
 tags:
   - 'phase:4'
   - 'type:feature'
   - 'priority:high'
   - 'area:time'
 created: 2026-12-02T05:46:54.707Z
-updated: 2026-12-04T05:36:04.129Z
+updated: 2026-12-04T06:01:02.031Z
 started: 2026-12-03T06:30:45.568Z
 completed: 2026-12-03T06:46:23.562Z
 ---
@@ -42,13 +43,13 @@ class Clock {
 
 ## Sub-tasks
 
-- [ ] Implement Clock constructor with configurable fixed timestep (default 1/60s)
-- [ ] Implement tick(elapsedSeconds) — adds elapsed to accumulator, returns number of steps
-- [ ] Implement getDeltaT() — returns fixed timestep size
-- [ ] Implement getAccumulator() — returns raw accumulated time
-- [ ] Implement getInterpolationFactor() — returns [0,1) factor for render interpolation
-- [ ] Implement isReady() — checks if accumulator >= fixedDeltaT
-- [ ] Write unit tests: accumulation, step counting, interpolation factor, spiral-of-death ceiling
+- [x] Implement Clock constructor with configurable fixed timestep (default 1/60s)
+- [x] Implement tick(elapsedSeconds) — adds elapsed to accumulator, returns number of steps
+- [x] Implement getDeltaT() — returns fixed timestep size
+- [x] Implement getAccumulator() — returns raw accumulated time
+- [x] Implement getInterpolationFactor() — returns [0,1) factor for render interpolation
+- [x] Implement isReady() — checks if accumulator >= fixedDeltaT
+- [x] Write unit tests: accumulation, step counting, interpolation factor, spiral-of-death ceiling
 
 ## Relations
 
@@ -74,6 +75,16 @@ class Clock {
   author: Kevin J. Duling
 - type: moved
   date: 2026-12-03T06:46:23.562Z
+  fromColumn: In Progress
+  toColumn: Done
+  author: Kevin J. Duling
+- type: progress
+  date: 2026-12-04T06:00:55.929Z
+  fromProgress: 0
+  toProgress: 1
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-04T06:01:01.954Z
   fromColumn: In Progress
   toColumn: Done
   author: Kevin J. Duling
