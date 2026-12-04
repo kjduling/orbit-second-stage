@@ -1,7 +1,7 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine.js';
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import type { EngineCandidate } from '@orbit-second-stage/engine';
-import { WEBGL_ENGINE_OPTIONS } from './EngineOptions.js';
+import { WEBGL_ENGINE_OPTIONS } from './engineOptions.js';
 
 /**
  * The WebGL engine strategy: the universal fallback.
