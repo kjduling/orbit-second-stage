@@ -10,7 +10,7 @@ export default defineConfig({
     environment: 'jsdom',
     // Runs before any test module is imported. Polyfills matchMedia, which
     // jsdom lacks and the inspector calls immediately.
-    setupFiles: ['./tests/setup.ts'],
+    setupFiles: ['./tests/Setup.ts'],
     // tests/ is a peer of src/ rather than living inside it.
     include: ['tests/**/*.test.ts'],
     coverage: {
