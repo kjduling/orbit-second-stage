@@ -100,8 +100,6 @@ completedColumns:
 
 ## In Progress
 
-- [phase-0-6-implement-timer-fixed-timestep-accumulator](tasks/phase-0-6-implement-timer-fixed-timestep-accumulator.md)
-- [phase-0-9-implement-logger-structured-log-levels](tasks/phase-0-9-implement-logger-structured-log-levels.md)
 - [add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan](tasks/add-entity-component-system-ecs-as-core-architectural-pattern-to-implementation-plan.md)
 - [phase-0-12-define-game-mode-enum-mode-selector-infrastructure](tasks/phase-0-12-define-game-mode-enum-mode-selector-infrastructure.md)
 - [phase-0-10-initialize-electron-app](tasks/phase-0-10-initialize-electron-app.md)
@@ -116,6 +114,7 @@ completedColumns:
 
 ## Done
 
+- [phase-0-9-implement-logger-structured-log-levels](tasks/phase-0-9-implement-logger-structured-log-levels.md)
 - [phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](tasks/phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
 - [phase-0-3-set-up-eslint-prettier-config](tasks/phase-0-3-set-up-eslint-prettier-config.md)
 - [phase-0-2-create-vitest-config-ts-with-coverage-thresholds](tasks/phase-0-2-create-vitest-config-ts-with-coverage-thresholds.md)

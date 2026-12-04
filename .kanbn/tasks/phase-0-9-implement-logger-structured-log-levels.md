@@ -1,6 +1,6 @@
 ---
 created: 2026-11-24T03:22:40.307Z
-updated: 2026-12-01T23:55:12.930Z
+updated: 2026-12-04T05:22:23.967Z
 assigned: Qwen
 tags:
   - 'type:feature'
@@ -103,4 +103,9 @@ Implement a structured logger with configurable log levels (DEBUG, INFO, WARN, E
   date: 2026-12-01T23:55:12.930Z
   fromProgress: 0
   toProgress: 1
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-04T05:22:23.967Z
+  fromColumn: In Progress
+  toColumn: Done
   author: Kevin J. Duling

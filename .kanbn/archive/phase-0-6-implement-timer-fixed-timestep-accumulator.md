@@ -9,6 +9,7 @@ tags:
 assigned: Qwen
 created: 2026-11-24T03:19:56.605Z
 updated: 2026-12-01T23:55:12.744Z
+column: 'In Progress'
 ---
 
 # Phase 0.6: Implement Timer (fixed-timestep accumulator)
@@ -119,4 +120,8 @@ Implement a fixed-timestep accumulator pattern (1/60s tick). This is essential f
   date: 2026-12-01T01:12:23.182Z
   fromColumn: Backlog
   toColumn: Done
+  author: Kevin J. Duling
+- type: archived
+  date: 2026-12-04T05:22:13.624Z
+  fromColumn: In Progress
   author: Kevin J. Duling
