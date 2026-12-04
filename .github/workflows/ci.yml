@@ -32,6 +32,10 @@ jobs:
       # editor squiggle that nobody sees.
       - name: Lint
         run: npm run lint
+      # Workspace packages ship their dist/ — tests import them by package name,
+      # so they must be built before the test step runs.
+      - name: Build workspace packages
+        run: npm run build -w @orbit-second-stage/logger -w @orbit-second-stage/engine
       - name: Test
         run: npm run test:run
       - name: Build
