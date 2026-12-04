@@ -1,0 +1,16 @@
+{
+    "$schema": "https://typedoc.org/schema.json",
+    // Output goes to api-docs/, never docs/ - that directory holds the committed
+    // game design suite and must not be touched by generated output.
+    "out": "api-docs",
+    "highlightLanguages": [
+        "bash",
+        "cmd",
+        "html",
+        "javascript",
+        "json",
+        "powershell",
+        "shell",
+        "typescript"
+    ]
+}

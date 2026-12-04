@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+# Cancel superseded runs on the same ref so a fresh push doesn't wait behind an
+# obsolete one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          # Single source of truth for the runtime; keeps CI on the same Node as
+          # local dev (and safely above the import.meta.dirname floor).
+          node-version-file: .nvmrc
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+      # The trap: the type-aware ESLint run fails the build on a floating
+      # promise (or an engine -> app import), rather than leaving it to an
+      # editor squiggle that nobody sees.
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm run test:run
+      - name: Build
+        run: npm run build

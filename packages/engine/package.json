@@ -1,0 +1,39 @@
+{
+  "name": "@orbit-second-stage/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reusable engine primitives with a Unity-like API. Depends only on @orbit-second-stage/logger and Babylon.js.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "@orbit-second-stage/logger": "*"
+  },
+  "peerDependencies": {
+    "@babylonjs/core": "^9.29.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist coverage dist-ssr *.tsbuildinfo",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "^9.29.0",
+    "@vitest/coverage-v8": "^5.0.3",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  }
+}

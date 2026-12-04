@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": [
+    "src"
+  ],
+  /* The engine imports "@orbit-second-stage/logger", so the logger must be built first.
+     Declaring the reference lets "tsc -b" work out that order itself instead
+     of relying on the order packages happen to be listed in. */
+  "references": [
+    {
+      "path": "../logger/tsconfig.build.json"
+    }
+  ]
+}

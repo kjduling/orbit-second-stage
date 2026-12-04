@@ -1,0 +1,14 @@
+// Root "solution" file for building the workspace packages.
+//
+// It contains no source of its own (files: []); it only references the build
+// projects. `tsc -b` follows the references, builds them in dependency order
+// (logger before engine), and caches the result incrementally via
+// .tsbuildinfo files. Naming it tsconfig.build.json keeps it distinct from the
+// app's tsconfig.json, which Vite uses for the browser bundle.
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/logger/tsconfig.build.json" },
+    { "path": "./packages/engine/tsconfig.build.json" }
+  ]
+}
