@@ -33,8 +33,8 @@
     "test:coverage": "npm run test:coverage --workspaces --if-present && vitest run --coverage",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs}\"",
-    "docs": "typedoc --entryPointStrategy expand src",
-    "docs:serve": "typedoc --entryPointStrategy expand src && python -m http.server 8080 --directory api-docs",
+    "docs": "typedoc",
+    "docs:serve": "typedoc && python -m http.server 8080 --directory api-docs",
     "prepare": "husky"
   },
   "devDependencies": {

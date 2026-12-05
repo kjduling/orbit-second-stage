@@ -3,6 +3,12 @@
     // Output goes to api-docs/, never docs/ - that directory holds the committed
     // game design suite and must not be touched by generated output.
     "out": "api-docs",
+    "entryPoints": [
+        "src",
+        "packages/engine/src",
+        "packages/logger/src"
+    ],
+    "entryPointStrategy": "expand",
     "highlightLanguages": [
         "bash",
         "cmd",

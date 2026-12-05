@@ -30,6 +30,8 @@
     "electron",
     "tests",
     "vitest.config.ts",
-    "packages/engine/tests/engineCandidates.test.ts"
+    "packages/engine/tests/engineCandidates.test.ts",
+    "packages/engine/src",
+    "packages/logger/src"
   ]
 }
