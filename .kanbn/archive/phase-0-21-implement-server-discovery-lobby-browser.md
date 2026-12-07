@@ -7,7 +7,8 @@ tags:
 assigned: Qwen
 progress: 0
 created: 2026-11-24T04:09:41.635Z
-updated: 2026-11-24T04:56:44.256Z
+updated: 2026-12-07T02:20:35.139Z
+column: Backlog
 ---
 
 # Phase 0.21: Implement server discovery & lobby browser
@@ -75,6 +76,13 @@ Implement server discovery system that finds available multiplayer servers. Uses
 
 - [depends-on phase-0-18-implement-relay-server-udp-player-tracking](phase-0-18-implement-relay-server-udp-player-tracking.md)
 - [depends-on phase-0-19-integrate-steam-sdk-steamworks-js](phase-0-19-integrate-steam-sdk-steamworks-js.md)
+- [duplicate-of phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list](phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list.md)
+
+## Comments
+
+- author: Kevin J. Duling
+  date: 2026-12-07T02:24:50.061Z
+  Duplicate of phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list (kept: newer, reflects the decided IGameServersService/GetServerList matchmaking API; this ticket's dependencies point to now-archived tickets). Unique detail preserved for reference: client-side lobby-browser UI scope is NOT covered by the kept API-layer ticket — ServerBrowser class (scan, filter, select, connect), server info display (player count, map name, ping, password status), filter/sort by ping/player count/name, manual IP entry, UDP local-network discovery (port 7777), ≥90% coverage test plan. Consider a follow-up ticket for the browser UI if still wanted. Tracking continues on the kept ticket.
 
 ## History
 
@@ -83,4 +91,8 @@ Implement server discovery system that finds available multiplayer servers. Uses
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: archived
+  date: 2026-12-07T02:26:54.931Z
+  fromColumn: Backlog
   author: Kevin J. Duling

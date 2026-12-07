@@ -7,7 +7,8 @@ tags:
   - 'priority:low'
 assigned: Qwen
 created: 2026-11-24T04:06:19.245Z
-updated: 2026-12-03T04:52:46.433Z
+updated: 2026-12-07T02:20:34.948Z
+column: Ready
 ---
 
 # Phase 0.17: Create background music (ambient space track)
@@ -63,6 +64,13 @@ Create a looping ambient space music track for the main game experience. Should 
 ## Relations
 
 - [depends-on phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
+- [duplicate-of phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat](phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat.md)
+
+## Comments
+
+- author: Kevin J. Duling
+  date: 2026-12-07T02:24:49.999Z
+  Duplicate of phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat (kept: newer, broader scope — menu, gameplay, victory, defeat tracks subsume ambient + menu). Unique detail preserved for reference: ambient loop spec — 2–3 minute seamless crossfade loop, deep drones/subtle arpeggios, deliverables assets/audio/music/ambient_loop.wav + menu_music.wav. Tracking continues on the kept ticket.
 
 ## History
 
@@ -76,4 +84,8 @@ Create a looping ambient space music track for the main game experience. Should 
   date: 2026-12-03T04:52:46.392Z
   fromColumn: Backlog
   toColumn: Ready
+  author: Kevin J. Duling
+- type: archived
+  date: 2026-12-07T02:26:54.650Z
+  fromColumn: Ready
   author: Kevin J. Duling

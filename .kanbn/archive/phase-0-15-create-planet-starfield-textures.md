@@ -7,7 +7,8 @@ tags:
   - 'priority:medium'
 assigned: Qwen
 created: 2026-11-24T04:06:19.148Z
-updated: 2026-12-03T04:52:46.280Z
+updated: 2026-12-07T02:20:34.842Z
+column: Ready
 ---
 
 # Phase 0.15: Create planet/starfield textures
@@ -69,6 +70,13 @@ Create planet and starfield textures based on NASA imagery data. Each major plan
 ## Relations
 
 - [depends-on phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
+- [duplicate-of phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds](phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds.md)
+
+## Comments
+
+- author: Kevin J. Duling
+  date: 2026-12-07T02:24:49.929Z
+  Duplicate of phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds (kept: newer, broader scope — planets, moons, backgrounds, starfield, HUD textures in PNG/WebP). Unique detail preserved for reference: Sun texture (not covered by kept ticket), NASA-imagery-based approach, per-planet specs (Mercury cratered gray, Venus cloudy yellow, Earth continents, Mars polar caps, Jupiter Great Red Spot bands, Saturn pale gold, Uranus/Neptune blue-cyan), deliverables assets/textures/planets/*.png + assets/textures/starfield.png. Tracking continues on the kept ticket.
 
 ## History
 
@@ -82,4 +90,8 @@ Create planet and starfield textures based on NASA imagery data. Each major plan
   date: 2026-12-03T04:52:46.217Z
   fromColumn: Backlog
   toColumn: Ready
+  author: Kevin J. Duling
+- type: archived
+  date: 2026-12-07T02:26:54.409Z
+  fromColumn: Ready
   author: Kevin J. Duling

@@ -7,7 +7,8 @@ tags:
   - 'priority:high'
 assigned: Qwen
 created: 2026-11-24T04:06:19.089Z
-updated: 2026-12-03T04:52:46.110Z
+updated: 2026-12-07T02:20:34.792Z
+column: Ready
 ---
 
 # Phase 0.14: Create ship model (GLTF/GLB)
@@ -65,6 +66,13 @@ Create the player ship model in GLTF/GLB format. This is the visual representati
 ## Relations
 
 - [depends-on phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
+- [duplicate-of phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
+
+## Comments
+
+- author: Kevin J. Duling
+  date: 2026-12-07T02:24:49.914Z
+  Duplicate of phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts (kept: newer, broader scope — all ships, stations, artifacts). Unique detail preserved for reference: player-ship-specific spec — angular fighter ~500 triangles, UV unwrap, PBR materials (hull, cockpit, engines, weapon mounts), deliverable assets/models/ship.glb, BabylonJS sandbox load verification. Tracking continues on the kept ticket.
 
 ## History
 
@@ -78,4 +86,8 @@ Create the player ship model in GLTF/GLB format. This is the visual representati
   date: 2026-12-03T04:52:46.063Z
   fromColumn: Backlog
   toColumn: Ready
+  author: Kevin J. Duling
+- type: archived
+  date: 2026-12-07T02:26:54.330Z
+  fromColumn: Ready
   author: Kevin J. Duling

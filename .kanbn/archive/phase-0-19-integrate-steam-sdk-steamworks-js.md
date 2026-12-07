@@ -7,7 +7,8 @@ tags:
 assigned: Qwen
 progress: 0
 created: 2026-11-24T04:08:02.415Z
-updated: 2026-11-24T04:56:44.164Z
+updated: 2026-12-07T02:20:35.050Z
+column: Backlog
 ---
 
 # Phase 0.19: Integrate Steam SDK (steamworks.js)
@@ -77,6 +78,13 @@ Integrate Steamworks.js for Steam SDK access in Electron builds. This provides S
 
 - [depends-on phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
 - [depends-on phase-0-18-implement-relay-server-udp-player-tracking](phase-0-18-implement-relay-server-udp-player-tracking.md)
+- [duplicate-of phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay](phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay.md)
+
+## Comments
+
+- author: Kevin J. Duling
+  date: 2026-12-07T02:24:50.033Z
+  Duplicate of phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay (kept: newer, aligned with the Electron main-process decision; this ticket's dependencies point to now-archived tickets). Unique detail preserved for reference: SteamManager class design (init, shutdown, createLobby, joinLobby), Steam app ID initialization, overlay toggle (Shift+Tab), detailed ≥90% coverage test plan including send-retry logic (3 retries) and sad paths (Steam not running, invalid app ID, non-existent lobby). Tracking continues on the kept ticket.
 
 ## History
 
@@ -85,4 +93,8 @@ Integrate Steamworks.js for Steam SDK access in Electron builds. This provides S
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: archived
+  date: 2026-12-07T02:26:54.781Z
+  fromColumn: Backlog
   author: Kevin J. Duling

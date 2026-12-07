@@ -7,7 +7,8 @@ tags:
 assigned: Qwen
 progress: 0
 created: 2026-11-24T04:08:02.399Z
-updated: 2026-11-24T04:55:58.222Z
+updated: 2026-12-07T02:20:34.991Z
+column: Backlog
 ---
 
 # Phase 0.18: Implement relay server (UDP, player tracking)
@@ -74,6 +75,13 @@ Implement the relay server that tracks player positions and broadcasts them to a
 ## Relations
 
 - [depends-on phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
+- [duplicate-of phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket](phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket.md)
+
+## Comments
+
+- author: Kevin J. Duling
+  date: 2026-12-07T02:24:50.012Z
+  Duplicate of phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket (kept: newer, reflects the decided dual-transport architecture — Steam SDR for native clients + WebSocket for browsers). Unique detail preserved for reference: this ticket's UDP relay logic is not captured by the kept scaffold-only ticket — NAME/POS packet protocol, per-player position tracking, broadcast to all connected clients, disconnect handling, rate limiting (max 60 updates/sec/player), max 32 players, health check ping/pong, ≥90% coverage happy/sad-path test plan. Tracking continues on the kept ticket.
 
 ## History
 
@@ -82,4 +90,8 @@ Implement the relay server that tracks player positions and broadcasts them to a
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: archived
+  date: 2026-12-07T02:26:54.717Z
+  fromColumn: Backlog
   author: Kevin J. Duling
