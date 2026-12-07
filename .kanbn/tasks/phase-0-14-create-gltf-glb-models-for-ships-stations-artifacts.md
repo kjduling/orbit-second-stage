@@ -1,12 +1,14 @@
 ---
+created: 2026-12-02T06:41:48.097Z
+updated: 2026-12-07T03:35:59.398Z
+assigned: Kevin
+progress: 0.8
 tags:
   - 'phase:0'
   - 'type:feature'
   - 'priority:high'
   - 'area:assets'
-progress: 0
-created: 2026-12-02T06:41:48.097Z
-updated: 2026-12-02T06:47:19.191Z
+started: 2026-12-07T03:35:59.398Z
 ---
 
 # Phase 0.14: Create GLTF/GLB models for ships, stations, artifacts
@@ -31,12 +33,12 @@ Create GLTF/GLB models for all game entities: ships, stations, artifacts, portal
 
 ## Sub-tasks
 
-- [ ] Create light1, light2 ship models
-- [ ] Create medium1, heavy1 ship models
-- [ ] Create fight1 fighter model
-- [ ] Create station1-4 models
-- [ ] Create bases, platforms, solar arrays, comm arrays
-- [ ] Create artifacts, portals, ejection modules
+- [x] Create light1, light2 ship models
+- [x] Create medium1, heavy1 ship models
+- [x] Create fight1 fighter model
+- [x] Create station1-4 models
+- [x] Create bases, platforms, solar arrays, comm arrays
+- [x] Create artifacts, portals, ejection modules
 - [ ] Create destroyed ship variants
 
 ## Relations
@@ -48,6 +50,9 @@ Create GLTF/GLB models for all game entities: ships, stations, artifacts, portal
 - author: Qwen
   date: 2026-12-02T07:00:00.000Z
   Split from grouped ticket phase-0-14-0-17. This is the models-only subtask.
+- author: Kevin J. Duling
+  date: 2026-12-07T03:35:07.581Z
+  Created placeholder models, prefixed with ph_
 
 ## History
 
@@ -56,4 +61,14 @@ Create GLTF/GLB models for all game entities: ships, stations, artifacts, portal
   column: Ready
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: progress
+  date: 2026-12-07T03:35:59.388Z
+  fromProgress: 0
+  toProgress: 0.8
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-07T03:35:59.398Z
+  fromColumn: Ready
+  toColumn: In Progress
   author: Kevin J. Duling

@@ -128,7 +128,6 @@ completedColumns:
 
 ## Ready
 
-- [phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](tasks/phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
 - [phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds](tasks/phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds.md)
 - [phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat](tasks/phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat.md)
 - [phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket](tasks/phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket.md)
@@ -142,6 +141,8 @@ completedColumns:
 - [ecs-1-implement-entity-pool-—-numeric-id-allocator-with-recycling](tasks/ecs-1-implement-entity-pool-—-numeric-id-allocator-with-recycling.md)
 
 ## In Progress
+
+- [phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](tasks/phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
 
 ## Done
 
