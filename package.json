@@ -26,6 +26,7 @@
     "app:startDbg": "VITE_DEBUG=true ELECTRON_DEBUG=1 npm run app:start",
     "app:dist": "npm run build && npm run build:app && electron-builder",
     "app:distDbg": "VITE_DEBUG=true npm run app:dist",
+    "steam:smoke": "node scripts/steam-smoke.mjs",
     "clean": "npm run clean --workspaces --if-present && rm -rf coverage dist dist-ssr dist-electron api-docs release *.tsbuildinfo",
     "nuke": "npm run clean && rm -rf node_modules packages/*/node_modules package-lock.json graphify-out && npm cache clean --force",
     "test": "npm run test --workspaces --if-present && vitest",
@@ -80,7 +81,11 @@
     },
     "files": [
       "dist/**/*",
-      "dist-electron/**/*"
+      "dist-electron/**/*",
+      "node_modules/steamworks.js/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/steamworks.js/**/*"
     ],
     "mac": {
       "icon": "public/header.png",
@@ -105,5 +110,8 @@
       ],
       "category": "Graphics"
     }
+  },
+  "dependencies": {
+    "steamworks.js": "^0.4.0"
   }
 }

@@ -52,6 +52,9 @@ Scaffold the RelayServer with dual transport listeners: Steam SDR (Steam Datagra
 - author: Qwen
   date: 2026-12-02T07:00:00.000Z
   Split from grouped ticket phase-0-18-0-21. This is the relay server subtask.
+- author: Qwen
+  date: 2026-12-07T05:23:49.068Z
+  Heads-up from phase-0-19 planning: steamworks.js (our Steam binding) is client-side only — no ISteamGameServer/GSLT identity. A headless Node RelayServer cannot register with SDR/master servers through it. When picking up the "Implement Steam SDR transport listener" subtask, decide explicitly how the relay obtains a game-server identity (e.g. native SDK binding, steamworks-server style library, or running the relay's SDR leg inside a Steam client process). Related: phase-0-21 (IGameServersService/GetServerList) only lists servers that registered via GSLT, so this gap must be closed before dedicated servers can appear in discovery.
 
 ## History
 

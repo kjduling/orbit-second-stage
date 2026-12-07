@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { root } from '../scripts/electron-build.mjs';
+import { SteamIpc } from '../src/network/SteamworksIntegration';
 
 /**
  * electron/main.ts reads VITE_DEV_SERVER_URL at import time and immediately
@@ -22,7 +23,21 @@ const mocks = vi.hoisted(() => {
   const win = {
     loadURL: vi.fn(),
     loadFile: vi.fn(),
-    webContents: { setWindowOpenHandler: vi.fn(), openDevTools: vi.fn() },
+    webContents: { setWindowOpenHandler: vi.fn(), openDevTools: vi.fn(), send: vi.fn() },
+  };
+  // Stand-in for the SteamManager instance main.ts gets from `new`.
+  const steam = {
+    init: vi.fn(),
+    shutdown: vi.fn(),
+    // Declared parameters so mock.calls destructures with types.
+    on: vi.fn((_event: string, _handler: (event: unknown) => void) => () => {}),
+    getStatus: vi.fn(),
+    hostSession: vi.fn(),
+    findSessions: vi.fn(),
+    joinSession: vi.fn(),
+    leaveSession: vi.fn(),
+    sendToLobby: vi.fn(),
+    getAuthTicket: vi.fn(),
   };
   return {
     win,
@@ -37,6 +52,14 @@ const mocks = vi.hoisted(() => {
     on: vi.fn(),
     quit: vi.fn(),
     openExternal: vi.fn(),
+    // Declared parameters so mock.calls destructures with types.
+    ipcHandle: vi.fn((_channel: string, _handler: (...args: unknown[]) => unknown) => undefined),
+    electronEnableOverlay: vi.fn(),
+    steam,
+    // Same `new`-returns-an-object trick as electronBrowser above.
+    SteamManager: vi.fn(function (_steamworks: unknown) {
+      return steam;
+    }),
   };
 });
 
@@ -51,20 +74,42 @@ vi.mock('electron', () => ({
     getAllWindows: mocks.getAllWindows,
   }),
   shell: { openExternal: mocks.openExternal },
+  ipcMain: { handle: mocks.ipcHandle },
 }));
+
+vi.mock('../electron/steam/SteamManager', () => ({
+  SteamManager: mocks.SteamManager,
+}));
+
+/** A stand-in for the steamworks.js module (its init pumps callbacks internally). */
+const steamworksModuleFactory = () => ({
+  init: vi.fn(),
+  electronEnableSteamOverlay: mocks.electronEnableOverlay,
+});
 
 /**
  * Imports a fresh copy of electron/main.ts with the given dev-server env, then
  * waits for the app-ready callback to finish creating the window.
  */
-async function loadMain(devServerUrl?: string) {
+async function loadMain(
+  devServerUrl?: string,
+  mockSteamworks: (() => Record<string, unknown>) | null = steamworksModuleFactory,
+) {
   if (devServerUrl === undefined) {
     delete process.env.VITE_DEV_SERVER_URL;
   } else {
     process.env.VITE_DEV_SERVER_URL = devServerUrl;
   }
   vi.resetModules();
+  // doMock (rather than a hoisted vi.mock) so individual tests can swap in a
+  // throwing factory to simulate a native-binding load failure.
+  if (mockSteamworks !== null) {
+    vi.doMock('steamworks.js', mockSteamworks);
+  }
   await import('../electron/main');
+  // main.ts fires the overlay setup as a fire-and-forget dynamic import at
+  // module evaluation; let it settle before assertions run.
+  await vi.dynamicImportSettled();
   const results = mocks.whenReady.mock.results;
   await results[results.length - 1].value;
 }
@@ -85,6 +130,7 @@ function handlerFor(event: string): () => void {
 describe('electron/main', () => {
   const originalUrl = process.env.VITE_DEV_SERVER_URL;
   const originalDebug = process.env.ELECTRON_DEBUG;
+  const originalAppId = process.env.STEAM_APP_ID;
   const originalPlatform = process.platform;
 
   beforeEach(() => {
@@ -92,6 +138,14 @@ describe('electron/main', () => {
     // clearAllMocks only resets call history, not return values, so any
     // mockReturnValue a previous test set would otherwise leak into this one.
     mocks.getAllWindows.mockReturnValue([mocks.win]);
+    // Default: Steam available. Individual tests override via mockReturnValue.
+    mocks.steam.init.mockReturnValue({
+      available: true,
+      appId: 480,
+      identity: { steamId: '76561198000000002', personaName: 'Kevin' },
+      error: null,
+    });
+    mocks.steam.on.mockReturnValue(() => {});
   });
 
   afterEach(() => {
@@ -104,6 +158,11 @@ describe('electron/main', () => {
       delete process.env.ELECTRON_DEBUG;
     } else {
       process.env.ELECTRON_DEBUG = originalDebug;
+    }
+    if (originalAppId === undefined) {
+      delete process.env.STEAM_APP_ID;
+    } else {
+      process.env.STEAM_APP_ID = originalAppId;
     }
     Object.defineProperty(process, 'platform', { value: originalPlatform, configurable: true });
   });
@@ -200,5 +259,142 @@ describe('electron/main', () => {
     handlerFor('window-all-closed')();
 
     expect(mocks.quit).not.toHaveBeenCalled();
+  });
+
+  it('initializes Steam with the resolved app id after the window is ready', async () => {
+    await loadMain();
+
+    expect(mocks.steam.init).toHaveBeenCalledWith(480);
+  });
+
+  it('honors a STEAM_APP_ID override', async () => {
+    process.env.STEAM_APP_ID = '730';
+    await loadMain();
+
+    expect(mocks.steam.init).toHaveBeenCalledWith(730);
+  });
+
+  it('creates the window even when Steam is unavailable', async () => {
+    mocks.steam.init.mockReturnValue({
+      available: false,
+      appId: 480,
+      identity: null,
+      error: 'Steam client not running',
+    });
+    await loadMain();
+
+    expect(mocks.electronBrowser).toHaveBeenCalledTimes(1);
+  });
+
+  it('degrades gracefully when the steamworks.js native binding fails to load', async () => {
+    mocks.steam.init.mockReturnValue({
+      available: false,
+      appId: 480,
+      identity: null,
+      error: 'steamworks.js module unavailable',
+    });
+    await loadMain(undefined, () => {
+      throw new Error('native binding missing');
+    });
+
+    // Window still created, manager still constructed (with a null module),
+    // and init still attempted — the failure is logged, never fatal.
+    expect(mocks.electronBrowser).toHaveBeenCalledTimes(1);
+    expect(mocks.SteamManager).toHaveBeenCalledWith(null);
+    expect(mocks.steam.init).toHaveBeenCalledWith(480);
+  });
+
+  it('attempts the Steam overlay at module load', async () => {
+    await loadMain();
+
+    // The overlay needs Chromium switches appended before app ready, so main
+    // fires it at module evaluation rather than after Steam init.
+    expect(mocks.electronEnableOverlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('registers an ipc handler for every steam invoke channel', async () => {
+    await loadMain();
+
+    const channels = mocks.ipcHandle.mock.calls.map(([channel]) => channel);
+    expect(channels).toEqual(
+      expect.arrayContaining(
+        Object.values(SteamIpc).filter((channel) => channel !== SteamIpc.events),
+      ),
+    );
+  });
+
+  it('forwards manager events to every window on the push channel', async () => {
+    await loadMain();
+
+    const [pattern, handler] = mocks.steam.on.mock.calls[0];
+    expect(pattern).toBe('*');
+    handler({ type: 'error', message: 'boom' });
+
+    expect(mocks.win.webContents.send).toHaveBeenCalledWith('steam:event', {
+      type: 'error',
+      message: 'boom',
+    });
+  });
+
+  it('shuts Steam down and stops the fan-out on before-quit', async () => {
+    const unsubscribe = vi.fn();
+    mocks.steam.on.mockReturnValue(unsubscribe);
+    await loadMain();
+
+    handlerFor('before-quit')();
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(mocks.steam.shutdown).toHaveBeenCalledTimes(1);
+  });
+
+  it('wires every ipc handler to the matching manager method', async () => {
+    await loadMain();
+
+    const handlers = new Map<string, (...args: unknown[]) => unknown>(
+      mocks.ipcHandle.mock.calls.map(([channel, handler]) => [
+        channel as string,
+        handler as (...args: unknown[]) => unknown,
+      ]),
+    );
+
+    await handlers.get('steam:status')!({}, undefined);
+    expect(mocks.steam.getStatus).toHaveBeenCalledTimes(1);
+
+    await handlers.get('steam:host')!({}, { serverName: 'smoke' });
+    expect(mocks.steam.hostSession).toHaveBeenCalledWith({ serverName: 'smoke' });
+
+    await handlers.get('steam:find-sessions')!({}, 5);
+    expect(mocks.steam.findSessions).toHaveBeenCalledWith(5);
+
+    await handlers.get('steam:join')!({}, '123');
+    expect(mocks.steam.joinSession).toHaveBeenCalledWith('123');
+
+    await handlers.get('steam:leave')!({});
+    expect(mocks.steam.leaveSession).toHaveBeenCalledTimes(1);
+
+    // The renderer sends number[]; main rebuilds the Uint8Array for the SDK.
+    await handlers.get('steam:send')!({}, [1, 2, 3]);
+    const [sent] = mocks.steam.sendToLobby.mock.calls[0];
+    expect(sent).toBeInstanceOf(Uint8Array);
+    expect(Array.from(sent as Uint8Array)).toEqual([1, 2, 3]);
+
+    await handlers.get('steam:auth-ticket')!({});
+    expect(mocks.steam.getAuthTicket).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs instead of dying when app ready rejects', async () => {
+    const error = new Error('ready failed');
+    mocks.whenReady.mockRejectedValueOnce(error);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    // loadMain re-awaits the raw whenReady promise, so it rejects too; the
+    // point is that main.ts's own .catch logged instead of crashing.
+    await expect(loadMain()).rejects.toThrow('ready failed');
+
+    expect(consoleError).toHaveBeenCalledWith(
+      'Failed to start the Orbit Second Stage main process:',
+      error,
+    );
+    consoleError.mockRestore();
   });
 });

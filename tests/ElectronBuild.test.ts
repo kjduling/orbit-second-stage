@@ -38,6 +38,14 @@ describe('appBuildTargets', () => {
     }
   });
 
+  it('keeps steamworks.js external so the native binding resolves at runtime', () => {
+    // steamworks.js is a napi native module; bundling it would break `.node`
+    // resolution and drop the Steam redistributables in its dist/ folder.
+    for (const target of targets) {
+      expect(target.external).toContain('steamworks.js');
+    }
+  });
+
   it('bundles and targets Node', () => {
     for (const target of targets) {
       expect(target.bundle).toBe(true);

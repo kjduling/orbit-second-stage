@@ -1,12 +1,14 @@
 ---
+progress: 1
+assigned: Qwen
+created: 2026-12-02T06:44:19.238Z
+updated: 2026-12-07T21:05:28.846Z
 tags:
   - 'phase:0'
   - 'type:feature'
   - 'priority:high'
   - 'area:network'
-progress: 0
-created: 2026-12-02T06:44:19.238Z
-updated: 2026-12-02T06:48:09.690Z
+started: 2026-12-07T05:40:46.150Z
 ---
 
 # Phase 0.19: Integrate Steamworks.js for Electron (lobby, SDR, overlay)
@@ -19,10 +21,10 @@ updated: 2026-12-02T06:48:09.690Z
 ---
 
 **Objective:**
-Integrate steamworks.js for Electron/Tauri — full Steam SDK access including lobby management, SDR relay, overlay, and auth tickets.
+Integrate steamworks.js for Electron — full Steam SDK access including lobby management, SDR relay, overlay, and auth tickets.
 
 **Deliverables:**
-- `src/network/steamworks-integration.ts` — Steam SDK bridge for Electron/Tauri main process
+- `src/network/SteamworksIntegration.ts` — Steam SDK bridge for Electron main process
 
 **Subtasks:**
 - [ ] Initialize steamworks.js in Electron main process
@@ -34,16 +36,16 @@ Integrate steamworks.js for Electron/Tauri — full Steam SDK access including l
 
 ---
 
-⚠️ This is Electron/Tauri only. Browser clients use OpenID auth (0.20) instead.
+⚠️ This is Electron only. Browser clients use OpenID auth (0.20) instead.
 
 ## Sub-tasks
 
-- [ ] Initialize steamworks.js in Electron main process
-- [ ] Implement lobby creation/joining API
-- [ ] Implement SDR relay integration
-- [ ] Implement Steam overlay integration
-- [ ] Implement auth ticket generation/verification
-- [ ] Write unit tests for Steam integration
+- [x] Initialize steamworks.js in Electron main process
+- [x] Implement lobby creation/joining API
+- [x] Implement SDR relay integration
+- [x] Implement Steam overlay integration
+- [x] Implement auth ticket generation/verification
+- [x] Write unit tests for Steam integration
 
 ## Relations
 
@@ -52,8 +54,30 @@ Integrate steamworks.js for Electron/Tauri — full Steam SDK access including l
 ## Comments
 
 - author: Qwen
-  date: 2026-12-02T07:00:00.000Z
-  Split from grouped ticket phase-0-18-0-21. This is the Steamworks.js subtask.
+  date: 2026-12-07T13:00:00.000Z
+  Implementation complete pending manual smoke (plan steps 1-5, 7). Gates green: tsc clean, eslint 0 errors, 113/113 vitest tests pass, esbuild bundles build. Coverage: SteamManager.ts 98.3% lines / 91.35% branches / 100% functions; src/network 100%; preload.ts 100%. NOTE: global `test:coverage` threshold failure is PRE-EXISTING (src/** game code ~66%, scripts/** harnesses ~8% were never at 90%) — project gate per plan is lint + test:run, both green.
+  
+  Key findings/deviations from the plan (verified against installed steamworks.js v0.4.0 source):
+  1. NO listen sockets exist in steamworks.js — networking is P2P-only (sendP2PPacket/isP2PPacketAvailable/readP2PPacket/acceptP2PSession). 'SDR relay integration' = client-side P2P primitives. A single-process send/receive loopback is impossible (Steam never delivers P2P packets to the sender), so the smoke harness covers init/lobby/auth-ticket only; two-instance messaging is Part B of design/steam-smoke-test.md.
+  2. steamworks.js init() starts its OWN internal 30Hz callback pump and does NOT export runCallbacks at module level — SteamManager's pump only drains inbound P2P packets.
+  3. electronEnableSteamOverlay() appends Chromium switches that only work BEFORE app ready — main.ts now fires it at module evaluation (fire-and-forget dynamic import), not after init.
+  4. Bug caught by tests: main.ts called resolveAppId() without process.env, so STEAM_APP_ID override never applied — fixed.
+  5. Packaging: build.files extended with node_modules/steamworks.js/**/* + asarUnpack (native .node cannot load from inside asar). The package bundles the Steam redistributables (libsteam_api.dylib/steam_api64.dll/libsteam_api.so) in its dist/ folder.
+  
+  REMAINING (manual, Kevin): step 5 gate — run `npm run steam:smoke` with Steam running + Part B two-instance host/join per design/steam-smoke-test.md; step 6 — `npm run app:dist` packaged-app launch check.
+- author: Kevin J. Duling
+  date: 2026-12-07T22:54:35.103Z
+  Live smoke-test bugs found on Kevin's machine and fixed (2026-12-07):
+  
+  1. steamworks.js callback.register expects NUMERIC SteamCallback enum values at the napi boundary (5 = LobbyChatUpdate, 6 = P2PSessionRequest) — string names threw "Failed to convert napi value into enum SteamCallback". The .d.ts is misleading: CallbackReturns keys are computed enum keys, so keyof is numeric. Fixed in SteamManager + smoke harness now verifies registration live.
+  2. init() could report { available: true, error: "..." } — callback registration ran inside the outer try AFTER available=true was set. Now best-effort in its own try/catch (error event emitted, client never nulled). Regression test added.
+  3. getLobbies() can lag a pump cycle behind createLobby — smoke harness polls up to ~2s now.
+  
+  Kevin's live run confirmed: init OK as REDACTED_STEAM_NAME (REDACTED_STEAM_ID), lobby created, auth ticket 234 bytes. My re-run after fixes: ALL steps OK, exit 0. Gates: tsc clean, eslint 0 errors, 114/114 tests.
+  
+  Also documented how to check window.steam.getStatus() in the running app (app:startDbg → detached DevTools → Console) in design/steam-smoke-test.md Part B.
+  
+  REMAINING (manual, Kevin): Part B two-instance host/join + step 6 packaged-app launch (npm run app:dist).
 
 ## History
 
@@ -62,4 +86,14 @@ Integrate steamworks.js for Electron/Tauri — full Steam SDK access including l
   column: Ready
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-07T05:40:46.150Z
+  fromColumn: Ready
+  toColumn: In Progress
+  author: Kevin J. Duling
+- type: progress
+  date: 2026-12-07T21:05:28.846Z
+  fromProgress: 0
+  toProgress: 1
   author: Kevin J. Duling

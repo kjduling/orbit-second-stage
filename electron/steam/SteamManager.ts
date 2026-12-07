@@ -1,0 +1,438 @@
+import {
+  DEFAULT_MAX_PLAYERS,
+  SteamJoinResult,
+  mapJoinFailure,
+  usablePersonaName,
+  type HostOptions,
+  type LobbyInfo,
+  type SteamEvent,
+  type SteamStatus,
+} from '../../src/network/SteamworksIntegration';
+
+/** steamworks.js LobbyType values (const enum — numeric literals). */
+const LobbyType = { Private: 0, Public: 2 } as const;
+
+/** steamworks.js SendType.Unreliable. */
+const SEND_TYPE_UNRELIABLE = 0;
+
+/** Maximum send attempts before giving up (archived-ticket requirement). */
+const MAX_SEND_ATTEMPTS = 3;
+
+/** Inbound P2P poll interval in ms. steamworks.js pumps its own Steam
+ *  callbacks internally (30 Hz, started by init()); this timer only drains
+ *  readP2PPacket, which the library does not do for us. */
+const INBOUND_POLL_INTERVAL_MS = 10;
+
+/** Lobby metadata keys written on host (read back by toLobbyInfo). */
+const KEY_SERVER_NAME = 'serverName';
+const KEY_OWNER = 'owner';
+const KEY_IS_PRIVATE = 'isPrivate';
+
+/** steamworks.js ChatMemberStateChange.Entered / .Left. */
+const MEMBER_STATE_ENTERED = 0;
+const MEMBER_STATE_LEFT = 1;
+
+/**
+ * steamworks.js callback.SteamCallback enum values (client.d.ts). The napi
+ * boundary expects these as numbers — passing the string names throws
+ * "Failed to convert napi value into enum `SteamCallback`". The .d.ts keys of
+ * CallbackReturns are computed enum keys, so `keyof CallbackReturns` is numeric.
+ */
+const CALLBACK_LOBBY_CHAT_UPDATE = 5;
+const CALLBACK_P2P_SESSION_REQUEST = 6;
+
+/** The slice of the steamworks.js client this manager touches (mockable). */
+export interface SteamClientLike {
+  localplayer: {
+    getSteamId(): { steamId64: bigint };
+    getName(): string;
+  };
+  matchmaking: {
+    createLobby(lobbyType: number, maxMembers: number): Promise<SteamLobbyLike>;
+    joinLobby(lobbyId: bigint): Promise<SteamLobbyLike>;
+    getLobbies(): Promise<SteamLobbyLike[]>;
+  };
+  networking: {
+    sendP2PPacket(steamId64: bigint, sendType: number, data: Uint8Array): boolean;
+    isP2PPacketAvailable(): number;
+    readP2PPacket(size: number): { data: Uint8Array; steamId: { steamId64: bigint } };
+    acceptP2PSession(steamId64: bigint): void;
+  };
+  auth: {
+    getAuthTicketForWebApi(
+      identity: string,
+      timeoutSeconds?: number,
+    ): Promise<{ getBytes(): Uint8Array }>;
+  };
+  callback: {
+    register(steamCallback: number, handler: (value: never) => void): { disconnect(): void };
+  };
+}
+
+/** The slice of a steamworks.js Lobby this manager touches (mockable). */
+export interface SteamLobbyLike {
+  id: bigint;
+  leave(): void;
+  getMemberCount(): bigint;
+  getMemberLimit(): bigint | null;
+  getOwner(): { steamId64: bigint };
+  getMembers(): Array<{ steamId64: bigint }>;
+  setJoinable(joinable: boolean): boolean;
+  setData(key: string, value: string): boolean;
+  getData(key: string): string | null;
+}
+
+/**
+ * The steamworks.js module surface SteamManager consumes.
+ *
+ * Deliberately no `runCallbacks`: the real package's init() starts its own
+ * internal 30 Hz callback pump and does not re-export runCallbacks at the
+ * module level (see node_modules/steamworks.js/index.js), so the manager only
+ * needs to poll inbound P2P packets itself.
+ */
+export interface SteamworksModule {
+  init(appId?: number): SteamClientLike;
+  electronEnableSteamOverlay(disableEachFrameInvalidation?: boolean): void;
+}
+
+type EventName = SteamEvent['type'];
+type EventHandler = (event: SteamEvent) => void;
+
+/**
+ * Main-process Steam SDK wrapper — the MOSS-shaped session lifecycle owner.
+ *
+ * Mirrors UMOSSSessionSubsystem: hostSession / findSessions / joinSession /
+ * leaveSession with typed results and delegate-style events. The only file in
+ * the codebase that imports `steamworks.js`. Every public method degrades
+ * safely when Steam is unavailable so CI never needs a running Steam client.
+ */
+export class SteamManager {
+  private client: SteamClientLike | null = null;
+  private status: SteamStatus = {
+    available: false,
+    appId: 0,
+    identity: null,
+    error: 'not-initialized',
+  };
+  private lobby: SteamLobbyLike | null = null;
+  private cachedLobbies: SteamLobbyLike[] = [];
+  private pumpTimer: ReturnType<typeof setInterval> | null = null;
+  private callbackHandles: Array<{ disconnect(): void }> = [];
+  private handlers = new Set<EventHandler>();
+  private messageHandler: ((from: string, data: Uint8Array) => void) | null = null;
+  private knownMembers = new Set<string>();
+
+  /**
+   * @param steamworks - the loaded steamworks.js module, or null when the
+   *   native binding failed to load (e.g. missing binary in a packaged app).
+   *   A null module degrades exactly like "Steam not running".
+   */
+  constructor(private readonly steamworks: SteamworksModule | null = null) {}
+
+  /** Initialize the Steam client. Never throws — failure yields available:false. */
+  init(appId: number): SteamStatus {
+    this.status = { available: false, appId, identity: null, error: null };
+    try {
+      if (!this.steamworks) {
+        throw new Error('steamworks.js module unavailable');
+      }
+      this.client = this.steamworks.init(appId);
+      const steamId = this.client.localplayer.getSteamId().steamId64.toString();
+      // Steam can hand back "[unknown]" placeholders for private profiles.
+      this.status.identity = {
+        steamId,
+        personaName: usablePersonaName(this.client.localplayer.getName()) ?? '',
+      };
+      this.status.available = true;
+      this.startPump();
+      try {
+        this.registerCallbacks();
+      } catch (error) {
+        // Callback registration is best-effort: Steam is connected and lobby
+        // operations work without it — only peer-joined/peer-left events and
+        // P2P auto-accept are lost. Keeping available:true means the status
+        // never claims "unavailable" while the SDK is actually live (and no
+        // confusing available+error combination can be observed).
+        this.emitError(`callback registration failed: ${errorMessage(error)}`);
+      }
+    } catch (error) {
+      this.client = null;
+      this.status.error = error instanceof Error ? error.message : String(error);
+    }
+    return this.getStatus();
+  }
+
+  /** Stop the callback pump, leave the lobby, and release all subscriptions. */
+  shutdown(): void {
+    if (this.pumpTimer !== null) {
+      clearInterval(this.pumpTimer);
+      this.pumpTimer = null;
+    }
+    for (const handle of this.callbackHandles) {
+      handle.disconnect();
+    }
+    this.callbackHandles = [];
+    try {
+      this.lobby?.leave();
+    } catch {
+      // Best-effort cleanup; Steam may already be gone.
+    }
+    this.lobby = null;
+    this.handlers.clear();
+    this.messageHandler = null;
+  }
+
+  getStatus(): SteamStatus {
+    return { ...this.status, identity: this.status.identity ? { ...this.status.identity } : null };
+  }
+
+  /** MOSS HostSession: create a lobby and advertise it (listen-server host). */
+  async hostSession(options: HostOptions = {}): Promise<boolean> {
+    if (!this.requireAvailable('hostSession')) return false;
+    // MOSS bCreateAfterDestroy pattern: tear down any existing session first.
+    if (this.lobby) {
+      await this.destroyLobby();
+    }
+    const maxPlayers =
+      options.maxPlayers && options.maxPlayers > 0 ? options.maxPlayers : DEFAULT_MAX_PLAYERS;
+    const lobbyType = options.isPrivate ? LobbyType.Private : LobbyType.Public;
+    try {
+      const lobby = await this.client!.matchmaking.createLobby(lobbyType, maxPlayers);
+      this.lobby = lobby;
+      const identity = this.status.identity!;
+      lobby.setData(KEY_SERVER_NAME, options.serverName ?? '');
+      lobby.setData(KEY_OWNER, identity.personaName);
+      lobby.setData(KEY_IS_PRIVATE, String(Boolean(options.isPrivate)));
+      this.knownMembers = new Set([identity.steamId]);
+      this.emit({ type: 'host-complete', success: true });
+      return true;
+    } catch (error) {
+      this.emitError(`hostSession failed: ${errorMessage(error)}`);
+      this.emit({ type: 'host-complete', success: false });
+      return false;
+    }
+  }
+
+  /** MOSS FindSessions: query and cache the lobby list. */
+  async findSessions(maxResults = 0): Promise<LobbyInfo[]> {
+    if (!this.requireAvailable('findSessions')) return [];
+    try {
+      const lobbies = await this.client!.matchmaking.getLobbies();
+      this.cachedLobbies = maxResults > 0 ? lobbies.slice(0, maxResults) : lobbies;
+      const infos = this.cachedLobbies.map((lobby) => this.toLobbyInfo(lobby));
+      this.emit({ type: 'session-list-updated', lobbies: infos, success: true });
+      return infos;
+    } catch (error) {
+      this.emitError(`findSessions failed: ${errorMessage(error)}`);
+      this.emit({ type: 'session-list-updated', lobbies: [], success: false });
+      return [];
+    }
+  }
+
+  /** MOSS JoinSessionByIndex: join from the cached findSessions results. */
+  async joinSessionByIndex(index: number): Promise<SteamJoinResult> {
+    const lobby = this.cachedLobbies[index];
+    if (!lobby) {
+      return this.failJoin(
+        SteamJoinResult.SessionDoesNotExist,
+        `no cached session at index ${index}`,
+      );
+    }
+    return this.joinSession(lobby.id.toString());
+  }
+
+  /** MOSS JoinSession: join by lobby id with a typed result. */
+  async joinSession(lobbyId: string): Promise<SteamJoinResult> {
+    if (!this.requireAvailable('joinSession')) return SteamJoinResult.UnknownError;
+    try {
+      const joined = await this.client!.matchmaking.joinLobby(BigInt(lobbyId));
+      this.lobby = joined;
+      this.knownMembers = new Set(joined.getMembers().map((m) => m.steamId64.toString()));
+      this.emit({ type: 'join-complete', success: true, result: SteamJoinResult.Success });
+      return SteamJoinResult.Success;
+    } catch (error) {
+      const result = mapJoinFailure(error instanceof Error ? error : String(error));
+      this.emitError(`joinSession(${lobbyId}) failed: ${errorMessage(error)}`);
+      this.emit({ type: 'join-complete', success: false, result });
+      return result;
+    }
+  }
+
+  /** MOSS LeaveSession: destroy or leave the current session. */
+  async leaveSession(): Promise<void> {
+    if (!this.requireAvailable('leaveSession')) return;
+    const success = await this.destroyLobby();
+    this.emit({ type: 'session-destroyed', success });
+  }
+
+  /** Broadcast bytes to every other lobby member; retries up to 3 times. */
+  async sendToLobby(data: Uint8Array): Promise<boolean> {
+    if (!this.requireAvailable('sendToLobby')) return false;
+    if (!this.lobby) {
+      this.emitError('sendToLobby called without an active session');
+      return false;
+    }
+    const targets = this.lobby
+      .getMembers()
+      .map((m) => m.steamId64.toString())
+      .filter((id) => id !== this.status.identity?.steamId);
+    for (const target of targets) {
+      let delivered = false;
+      for (let attempt = 0; attempt < MAX_SEND_ATTEMPTS && !delivered; attempt++) {
+        try {
+          delivered = this.client!.networking.sendP2PPacket(
+            BigInt(target),
+            SEND_TYPE_UNRELIABLE,
+            data,
+          );
+        } catch {
+          delivered = false;
+        }
+      }
+      if (!delivered) {
+        this.emitError(
+          `sendToLobby: failed to deliver packet to ${target} after ${MAX_SEND_ATTEMPTS} attempts`,
+        );
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Register the inbound message handler (pumped from readP2PPacket). */
+  onMessage(handler: (from: string, data: Uint8Array) => void): void {
+    this.messageHandler = handler;
+  }
+
+  /** Session auth ticket bytes for web-API verification; null when unavailable. */
+  async getAuthTicket(): Promise<number[] | null> {
+    if (!this.requireAvailable('getAuthTicket')) return null;
+    try {
+      const identity = this.status.identity!.steamId;
+      const ticket = await this.client!.auth.getAuthTicketForWebApi(identity);
+      return Array.from(ticket.getBytes());
+    } catch (error) {
+      this.emitError(`getAuthTicket failed: ${errorMessage(error)}`);
+      return null;
+    }
+  }
+
+  /** Subscribe to manager events; returns an unsubscribe function. */
+  on(evt: EventName | '*', handler: EventHandler): () => void {
+    const wrapped: EventHandler = (event) => {
+      if (evt === '*' || event.type === evt) handler(event);
+    };
+    this.handlers.add(wrapped);
+    return () => this.handlers.delete(wrapped);
+  }
+
+  // --- internals -----------------------------------------------------------
+
+  private startPump(): void {
+    this.pumpTimer = setInterval(() => {
+      // pumpInboundMessages swallows its own transient errors, so nothing in
+      // this tick may throw — a throw would kill the interval silently.
+      this.pumpInboundMessages();
+    }, INBOUND_POLL_INTERVAL_MS);
+  }
+
+  private pumpInboundMessages(): void {
+    if (!this.client || !this.messageHandler) return;
+    try {
+      while (this.client.networking.isP2PPacketAvailable() > 0) {
+        const packet = this.client.networking.readP2PPacket(65536);
+        this.messageHandler(packet.steamId.steamId64.toString(), packet.data);
+      }
+    } catch {
+      // Transient read failures are ignored; the next pump tick retries.
+    }
+  }
+
+  private registerCallbacks(): void {
+    const client = this.client!;
+    this.callbackHandles.push(
+      client.callback.register(
+        CALLBACK_LOBBY_CHAT_UPDATE,
+        (value: { lobby: bigint; user_changed: bigint; member_state_change: number }) => {
+          if (this.lobby && value.lobby !== this.lobby.id) return;
+          const id = value.user_changed.toString();
+          if (value.member_state_change === MEMBER_STATE_ENTERED && !this.knownMembers.has(id)) {
+            this.knownMembers.add(id);
+            this.emit({ type: 'peer-joined', steamId: id, personaName: '' });
+          } else if (
+            value.member_state_change === MEMBER_STATE_LEFT &&
+            this.knownMembers.delete(id)
+          ) {
+            this.emit({ type: 'peer-left', steamId: id });
+          }
+        },
+      ),
+      client.callback.register(CALLBACK_P2P_SESSION_REQUEST, (value: { remote: bigint }) => {
+        try {
+          client.networking.acceptP2PSession(value.remote);
+        } catch {
+          // Auto-accept is best-effort.
+        }
+      }),
+    );
+  }
+
+  /** Leave + clear the current lobby. Returns whether cleanup succeeded. */
+  private async destroyLobby(): Promise<boolean> {
+    const lobby = this.lobby;
+    this.lobby = null;
+    this.knownMembers.clear();
+    if (!lobby) return true;
+    try {
+      lobby.leave();
+      return true;
+    } catch (error) {
+      this.emitError(`destroyLobby failed: ${errorMessage(error)}`);
+      return false;
+    }
+  }
+
+  private toLobbyInfo(lobby: SteamLobbyLike): LobbyInfo {
+    const data = (key: string): string => {
+      try {
+        return lobby.getData(key) ?? '';
+      } catch {
+        return '';
+      }
+    };
+    return {
+      lobbyId: lobby.id.toString(),
+      serverName: data(KEY_SERVER_NAME),
+      ownerName: data(KEY_OWNER),
+      currentPlayers: Number(lobby.getMemberCount()),
+      maxPlayers:
+        lobby.getMemberLimit() === null ? DEFAULT_MAX_PLAYERS : Number(lobby.getMemberLimit()),
+      isPrivate: data(KEY_IS_PRIVATE) === 'true',
+    };
+  }
+
+  private requireAvailable(method: string): boolean {
+    if (this.client && this.status.available) return true;
+    this.emitError(`${method} called but Steam is unavailable: ${this.status.error ?? 'unknown'}`);
+    return false;
+  }
+
+  private failJoin(result: SteamJoinResult, message: string): SteamJoinResult {
+    this.emitError(message);
+    this.emit({ type: 'join-complete', success: false, result });
+    return result;
+  }
+
+  private emitError(message: string): void {
+    this.emit({ type: 'error', message });
+  }
+
+  private emit(event: SteamEvent): void {
+    for (const handler of [...this.handlers]) {
+      handler(event);
+    }
+  }
+}
+
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);

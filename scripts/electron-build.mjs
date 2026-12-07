@@ -27,8 +27,10 @@ export function appBuildTargets() {
     // which avoids all of Electron's ESM-in-main caveats.
     outfile: join(root, 'dist-electron', `${name}.cjs`),
     bundle: true,
-    // `electron` is injected by the runtime, never bundled.
-    external: ['electron'],
+    // `electron` is injected by the runtime, never bundled. `steamworks.js`
+    // is a napi native module: bundling it would break `.node` resolution,
+    // and its dist/ folder carries the Steam redistributables too.
+    external: ['electron', 'steamworks.js'],
     format: 'cjs',
     platform: 'node',
     target: 'node20',

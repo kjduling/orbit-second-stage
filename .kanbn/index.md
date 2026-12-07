@@ -125,13 +125,13 @@ completedColumns:
 - [phase-12-9-implement-teleport-locomotion-teleport-movement-in-vr-space](tasks/phase-12-9-implement-teleport-locomotion-teleport-movement-in-vr-space.md)
 - [phase-12-10-implement-room-scale-room-scale-vr-boundary-support](tasks/phase-12-10-implement-room-scale-room-scale-vr-boundary-support.md)
 - [phase-12-11-implement-xrsession-persistence-save-restore-vr-session-state](tasks/phase-12-11-implement-xrsession-persistence-save-restore-vr-session-state.md)
+- [phase-10-11-support-dedicated-server-hosting-gslt-game-server-identity](tasks/phase-10-11-support-dedicated-server-hosting-gslt-game-server-identity.md)
 
 ## Ready
 
 - [phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds](tasks/phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds.md)
 - [phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat](tasks/phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat.md)
 - [phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket](tasks/phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket.md)
-- [phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay](tasks/phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay.md)
 - [phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients](tasks/phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients.md)
 - [phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list](tasks/phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list.md)
 - [phase-0-13-create-mission-directory-structure-mission-loader-path-resolution](tasks/phase-0-13-create-mission-directory-structure-mission-loader-path-resolution.md)
@@ -143,6 +143,7 @@ completedColumns:
 ## In Progress
 
 - [phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](tasks/phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
+- [phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay](tasks/phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay.md)
 
 ## Done
 
