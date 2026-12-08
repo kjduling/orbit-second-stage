@@ -1,8 +1,8 @@
 ---
-progress: 1
-assigned: Qwen
 created: 2026-12-02T06:44:19.238Z
-updated: 2026-12-07T21:05:28.846Z
+updated: 2026-12-08T01:29:10.549Z
+assigned: Qwen
+progress: 1
 tags:
   - 'phase:0'
   - 'type:feature'
@@ -73,14 +73,14 @@ Integrate steamworks.js for Electron — full Steam SDK access including lobby m
   2. init() could report { available: true, error: "..." } — callback registration ran inside the outer try AFTER available=true was set. Now best-effort in its own try/catch (error event emitted, client never nulled). Regression test added.
   3. getLobbies() can lag a pump cycle behind createLobby — smoke harness polls up to ~2s now.
   
-  Kevin's live run confirmed: init OK as REDACTED_STEAM_NAME (REDACTED_STEAM_ID), lobby created, auth ticket 234 bytes. My re-run after fixes: ALL steps OK, exit 0. Gates: tsc clean, eslint 0 errors, 114/114 tests.
+  Kevin's live run confirmed: init OK, lobby created, auth ticket 234 bytes. My re-run after fixes: ALL steps OK, exit 0. Gates: tsc clean, eslint 0 errors, 114/114 tests.
   
   Also documented how to check window.steam.getStatus() in the running app (app:startDbg → detached DevTools → Console) in design/steam-smoke-test.md Part B.
   
   REMAINING (manual, Kevin): Part B two-instance host/join + step 6 packaged-app launch (npm run app:dist).
 - author: Qwen
   date: 2026-12-08T00:53:01.302Z
-  Kevin's Part B manual test (2026-12-07, two Steam accounts REDACTED_STEAM_NAME + REDACTED_STEAM_NAME):
+  Kevin's Part B manual test (2026-12-07, two Steam accounts):
   
   PASSED: B found A's lobby among 50 via findSessions, joinSession returned 'success', both instances emitted session-list-updated + join-complete. The lobby discovery/join path works end-to-end.
   
@@ -94,6 +94,15 @@ Integrate steamworks.js for Electron — full Steam SDK access including lobby m
   Gates: tsc clean, eslint 0 errors, 115/115 tests (3 new: join spy assertion, probe drop, drain-without-handler). Design doc Part B updated with P2P session note + troubleshooting.
   
   REMAINING (manual, Kevin): re-run Part B to confirm 'hello' now arrives at B; step 6 packaged-app launch check.
+- author: Qwen
+  date: 2026-12-08T03:29:07.946Z
+  Second Part B attempt (2026-12-08): still no message-received on B. Root cause: one-shot probe at join time fires before Steam's lobby membership cache propagates — getMembers() is empty/stale immediately after join(), so probeP2PSessions() sends nothing. A also never probes B because lobbyChatUpdate hasn't fired yet (same cache lag).
+  
+  FIX: Added periodic re-probe timer (2s interval) that starts on host/join, stops on leave/shutdown. Each tick builds a LOCAL target set from knownMembers + live lobby getMembers() (catches cache lag without mutating knownMembers — fixing a bug where probe refresh was pre-adding peers and suppressing peer-joined callback events).
+  
+  Gates: tsc clean, eslint 0 errors, 115/115 tests. Tests updated to use fake timers + filter probe packets from send-count assertions.
+  
+  REMAINING (manual, Kevin): re-run Part B — wait ~3s after B joins before A sends (gives re-probe time to establish P2P session); step 6 packaged-app launch.
 
 ## History
 

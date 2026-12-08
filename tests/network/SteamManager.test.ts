@@ -498,6 +498,7 @@ describe('leaveSession', () => {
 
 describe('sendToLobby', () => {
   it('broadcasts to every member except self', async () => {
+    vi.useFakeTimers();
     const { manager, client } = setup();
     manager.init(480);
     (client.matchmaking.createLobby as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
@@ -509,11 +510,24 @@ describe('sendToLobby', () => {
     await expect(manager.sendToLobby(data)).resolves.toBe(true);
 
     // sendP2PPacket(steamId64, SendType.Unreliable = 0, data)
-    expect(client.networking.sendP2PPacket).toHaveBeenCalledTimes(1);
-    expect(client.networking.sendP2PPacket).toHaveBeenCalledWith(PEER, 0, data);
+    // Filter out probe packets (P2P_PROBE = [0x53, 0x4f]) — only count the real send.
+    const realSends = (
+      client.networking.sendP2PPacket as ReturnType<typeof vi.fn>
+    ).mock.calls.filter(
+      ([, , payload]) =>
+        !(
+          payload instanceof Uint8Array &&
+          payload.length === 2 &&
+          payload[0] === 0x53 &&
+          payload[1] === 0x4f
+        ),
+    );
+    expect(realSends).toHaveLength(1);
+    expect(realSends[0]).toEqual([PEER, 0, data]);
   });
 
   it('retries exactly three times per target, then fails with an error event', async () => {
+    vi.useFakeTimers();
     const { manager, client, events } = setup();
     manager.init(480);
     await manager.hostSession(); // default lobby has the single PEER member
@@ -521,11 +535,24 @@ describe('sendToLobby', () => {
 
     await expect(manager.sendToLobby(new Uint8Array([1]))).resolves.toBe(false);
 
-    expect(client.networking.sendP2PPacket).toHaveBeenCalledTimes(3);
+    // Count only non-probe sends (probes are fire-and-forget and don't retry).
+    const realSends = (
+      client.networking.sendP2PPacket as ReturnType<typeof vi.fn>
+    ).mock.calls.filter(
+      ([, , payload]) =>
+        !(
+          payload instanceof Uint8Array &&
+          payload.length === 2 &&
+          payload[0] === 0x53 &&
+          payload[1] === 0x4f
+        ),
+    );
+    expect(realSends).toHaveLength(3);
     expect(errorMessages(events).join('\n')).toContain('after 3 attempts');
   });
 
   it('treats a throwing sender as a failed attempt', async () => {
+    vi.useFakeTimers();
     const { manager, client } = setup();
     manager.init(480);
     await manager.hostSession();
@@ -535,7 +562,19 @@ describe('sendToLobby', () => {
 
     await expect(manager.sendToLobby(new Uint8Array([1]))).resolves.toBe(false);
 
-    expect(client.networking.sendP2PPacket).toHaveBeenCalledTimes(3);
+    // Count only non-probe sends.
+    const realSends = (
+      client.networking.sendP2PPacket as ReturnType<typeof vi.fn>
+    ).mock.calls.filter(
+      ([, , payload]) =>
+        !(
+          payload instanceof Uint8Array &&
+          payload.length === 2 &&
+          payload[0] === 0x53 &&
+          payload[1] === 0x4f
+        ),
+    );
+    expect(realSends).toHaveLength(3);
   });
 
   it('refuses to send without an active session', async () => {
@@ -627,6 +666,7 @@ describe('inbound P2P pump', () => {
 
 describe('steam callbacks', () => {
   it('emits peer-joined and peer-left from lobbyChatUpdate', async () => {
+    vi.useFakeTimers();
     const { manager, fire, events } = setup();
     manager.init(480);
     await manager.hostSession(); // default lobby id is BigInt('900')
@@ -651,6 +691,7 @@ describe('steam callbacks', () => {
   });
 
   it('ignores chat updates for other lobbies and duplicate joins', async () => {
+    vi.useFakeTimers();
     const { manager, fire, events } = setup();
     manager.init(480);
     await manager.hostSession();

@@ -24,13 +24,13 @@ Integrate [`steamworks.js`](https://github.com/ceifa/steamworks.js) (npm v0.4.0,
 
 Kevin's target architecture mirrors Unreal Engine's **listen server / dedicated server / client** model, with the `MOSS` plugin (`~/tmp/PuzzlePlatforms/Plugins/MOSS`) as the reference implementation:
 
-| UE concept | MOSS reference | This project (target) |
-| --- | --- | --- |
-| Session lifecycle owner | `UMOSSSessionSubsystem` (HostSession / FindSessions / JoinSessionByIndex / JoinByAddress / LeaveSession + delegate events) | `SteamManager` (same shape, Steam lobbies + SDR underneath) |
-| Listen server (player host) | `-listen` URL travel; world runs sim + serves clients | Electron client that hosts: lobby + SDR listen socket **in the same process** as the game |
-| Dedicated server | `PuzzlePlatformsServer.Target.cs` headless build | Headless Node process (`src/network/Server.ts`, later phase) |
-| Typed join outcomes | `EMOSSJoinResult` enum | `SteamJoinResult` enum (mirrored 1:1) |
-| Session listing row | `FMOSSSessionInfo` | `LobbyInfo` interface |
+| UE concept                  | MOSS reference                                                                                                             | This project (target)                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Session lifecycle owner     | `UMOSSSessionSubsystem` (HostSession / FindSessions / JoinSessionByIndex / JoinByAddress / LeaveSession + delegate events) | `SteamManager` (same shape, Steam lobbies + SDR underneath)                               |
+| Listen server (player host) | `-listen` URL travel; world runs sim + serves clients                                                                      | Electron client that hosts: lobby + SDR listen socket **in the same process** as the game |
+| Dedicated server            | `PuzzlePlatformsServer.Target.cs` headless build                                                                           | Headless Node process (`src/network/Server.ts`, later phase)                              |
+| Typed join outcomes         | `EMOSSJoinResult` enum                                                                                                     | `SteamJoinResult` enum (mirrored 1:1)                                                     |
+| Session listing row         | `FMOSSSessionInfo`                                                                                                         | `LobbyInfo` interface                                                                     |
 
 **Scope boundary for this ticket:** the SDK bridge, session/lobby lifecycle API, SDR transport *primitives*, overlay, auth tickets, IPC contract, and tests. The actual game-hosting logic (replication, listen-server world travel, dedicated server process) lands in later phases (0.18 relay companion, Phase 10 networking). This ticket builds the foundation those phases plug into — hence the MOSS-shaped API.
 
@@ -149,21 +149,21 @@ Pure helpers in the same module (unit-testable, no mocks needed):
 
 ## 3. Files
 
-| File | Action | Purpose |
-| --- | --- | --- |
-| `src/network/SteamworksIntegration.ts` | **Create** | Contract module (ticket deliverable): types, enums, IPC channels, pure helpers. No native imports; safe for renderer + tests. |
-| `electron/steam/SteamManager.ts` | **Create** | Main-process Steam SDK wrapper (the MOSS-shaped lifecycle owner). Only file that imports `steamworks.js`. |
-| `electron/main.ts` | **Edit** | Wire SteamManager: init after `app.whenReady()` (failure is logged, never fatal), enable overlay, shutdown on quit. |
-| `electron/preload.ts` | **Edit** | Add `window.steam` bridge (`SteamBridge`) via `contextBridge` + whitelisted `ipcRenderer.invoke`/`on`. Raw `ipcRenderer` still never exposed. |
-| `scripts/electron-build.mjs` | **Edit** | Add `'steamworks.js'` to esbuild `external`. |
-| `scripts/steam-smoke.mjs` | **Create** | Manual smoke harness (plain Node, no Electron): init app 480, create lobby, listen socket loopback send/receive, auth ticket, clean shutdown. Run via `npm run steam:smoke`. |
-| `package.json` | **Edit** | `steamworks.js` → `dependencies` (runtime dep of packaged app); add `steam:smoke` script. |
-| `vitest.config.ts` | **Edit** | Exclude `scripts/steam-smoke.mjs` from coverage (manual harness, not library code — comment explains why). |
-| `tests/network/SteamManager.test.ts` | **Create** | Mocked unit tests (see §7). |
-| `tests/network/SteamworksIntegration.test.ts` | **Create** | Contract/helper tests. |
-| `tests/ElectronMain.test.ts` | **Edit** | Cover Steam wiring: init attempted after ready; init failure doesn't block window creation; shutdown on quit. |
-| `tests/Preload.test.ts` | **Edit** | Update pinned bridge shape: `electronInfo` + `steam` keys; still asserts no `ipcRenderer` leak. |
-| `design/steam-smoke-test.md` | **Create** | Documented manual test procedure (single-process loopback + two-instance host/join with Steam running). |
+| File                                          | Action     | Purpose                                                                                                                                                                      |
+| --------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/network/SteamworksIntegration.ts`        | **Create** | Contract module (ticket deliverable): types, enums, IPC channels, pure helpers. No native imports; safe for renderer + tests.                                                |
+| `electron/steam/SteamManager.ts`              | **Create** | Main-process Steam SDK wrapper (the MOSS-shaped lifecycle owner). Only file that imports `steamworks.js`.                                                                    |
+| `electron/main.ts`                            | **Edit**   | Wire SteamManager: init after `app.whenReady()` (failure is logged, never fatal), enable overlay, shutdown on quit.                                                          |
+| `electron/preload.ts`                         | **Edit**   | Add `window.steam` bridge (`SteamBridge`) via `contextBridge` + whitelisted `ipcRenderer.invoke`/`on`. Raw `ipcRenderer` still never exposed.                                |
+| `scripts/electron-build.mjs`                  | **Edit**   | Add `'steamworks.js'` to esbuild `external`.                                                                                                                                 |
+| `scripts/steam-smoke.mjs`                     | **Create** | Manual smoke harness (plain Node, no Electron): init app 480, create lobby, listen socket loopback send/receive, auth ticket, clean shutdown. Run via `npm run steam:smoke`. |
+| `package.json`                                | **Edit**   | `steamworks.js` → `dependencies` (runtime dep of packaged app); add `steam:smoke` script.                                                                                    |
+| `vitest.config.ts`                            | **Edit**   | Exclude `scripts/steam-smoke.mjs` from coverage (manual harness, not library code — comment explains why).                                                                   |
+| `tests/network/SteamManager.test.ts`          | **Create** | Mocked unit tests (see §7).                                                                                                                                                  |
+| `tests/network/SteamworksIntegration.test.ts` | **Create** | Contract/helper tests.                                                                                                                                                       |
+| `tests/ElectronMain.test.ts`                  | **Edit**   | Cover Steam wiring: init attempted after ready; init failure doesn't block window creation; shutdown on quit.                                                                |
+| `tests/Preload.test.ts`                       | **Edit**   | Update pinned bridge shape: `electronInfo` + `steam` keys; still asserts no `ipcRenderer` leak.                                                                              |
+| `design/steam-smoke-test.md`                  | **Create** | Documented manual test procedure (single-process loopback + two-instance host/join with Steam running).                                                                      |
 
 ---
 
@@ -231,8 +231,8 @@ IPC handlers are registered from a small table keyed by `SteamIpc.*` — one `ip
 
 ## 5. Dependencies
 
-| Dependency | Version | Where | Why |
-| --- | --- | --- | --- |
+| Dependency      | Version                            | Where          | Why                                                                                                                                                 |
+| --------------- | ---------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `steamworks.js` | `^0.4.0` (latest on npm, Aug 2024) | `dependencies` | napi-rs native module; prebuilds for win/linux/macos x64+arm64 — no node-gyp rebuild needed. Must be a production dep so electron-builder packs it. |
 
 Integration requirements:
@@ -315,14 +315,14 @@ init(480) → print identity → create public lobby → open listen socket → 
 
 ## 9. Risks & Known Limitations
 
-| Risk | Impact | Mitigation |
-| --- | --- | --- |
-| steamworks.js is client-only (no GSLT/`ISteamGameServer`) | Headless **dedicated** server can't use SDR via this lib | Out of scope by design; listen-server hosting works. Dedicated transport deferred to **phase-10-11-support-dedicated-server-hosting-gslt-game-server-identity** (Backlog, created 2026-12-06 with Kevin's approval). Limitation also flagged on phase-0-18 and phase-0-19 tickets. |
-| v0.4.0 is ~2 years old; Steamworks SDK version may lag | Newer Steam features unavailable | Fine for App 480 testing; revisit before production App ID. |
-| Overlay in Electron is finicky (esp. macOS) | Shift+Tab may not appear | Best-effort activation, try/catch, documented in smoke test; never fatal. |
-| electron-builder `files` config may exclude the native module | Packaged app crashes on import | Step 6 verification gate; fix via files/afterPack. |
-| Exact steamworks.js API names uncertain until installed | Refactors during step 3 | Step 1 exists precisely to pin this before writing SteamManager. |
-| Two instances of the same Steam account (App 480 testing) | Lobby join may behave oddly with one account | Smoke doc notes: use two Steam accounts if single-account join misbehaves. |
+| Risk                                                          | Impact                                                   | Mitigation                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| steamworks.js is client-only (no GSLT/`ISteamGameServer`)     | Headless **dedicated** server can't use SDR via this lib | Out of scope by design; listen-server hosting works. Dedicated transport deferred to **phase-10-11-support-dedicated-server-hosting-gslt-game-server-identity** (Backlog, created 2026-12-06 with Kevin's approval). Limitation also flagged on phase-0-18 and phase-0-19 tickets. |
+| v0.4.0 is ~2 years old; Steamworks SDK version may lag        | Newer Steam features unavailable                         | Fine for App 480 testing; revisit before production App ID.                                                                                                                                                                                                                        |
+| Overlay in Electron is finicky (esp. macOS)                   | Shift+Tab may not appear                                 | Best-effort activation, try/catch, documented in smoke test; never fatal.                                                                                                                                                                                                          |
+| electron-builder `files` config may exclude the native module | Packaged app crashes on import                           | Step 6 verification gate; fix via files/afterPack.                                                                                                                                                                                                                                 |
+| Exact steamworks.js API names uncertain until installed       | Refactors during step 3                                  | Step 1 exists precisely to pin this before writing SteamManager.                                                                                                                                                                                                                   |
+| Two instances of the same Steam account (App 480 testing)     | Lobby join may behave oddly with one account             | Smoke doc notes: use two Steam accounts if single-account join misbehaves.                                                                                                                                                                                                         |
 
 ## 10. Out of Scope (explicitly deferred)
 
@@ -358,7 +358,7 @@ Gates after fixes: `tsc` clean, `eslint` 0 errors, **114/114 tests** (new regres
 
 Remaining manual gates: Part B two-instance host/join (needs Kevin) and step 6 packaged-app launch check.### 11.2 Part B manual-test findings + P2P session fix (2026-12-07)
 
-Kevin ran the two-instance Part B procedure with two Steam accounts (REDACTED_STEAM_NAME on A, REDACTED_STEAM_NAME on B). Results:
+Kevin ran the two-instance Part B procedure with two Steam accounts. Results:
 
 **PASSED:** lobby discovery + join work end-to-end — B's `findSessions()` saw A's lobby among 50, `joinSession()` returned `'success'`, both instances emitted `session-list-updated` and `join-complete`.
 
@@ -371,4 +371,10 @@ Kevin ran the two-instance Part B procedure with two Steam accounts (REDACTED_ST
 
 Gates after fix: `tsc` clean, `eslint` 0 errors, **115/115 tests** (3 new: join-spy assertion proving `.join()` is called, probe-drop test, drain-without-handler test). `design/steam-smoke-test.md` Part B updated with a P2P session note and troubleshooting guidance.
 
-Remaining manual gates: re-run Part B to confirm 'hello' arrives at B; step 6 packaged-app launch (`npm run app:dist`).
+Remaining manual gates: re-run Part B to confirm 'hello' arrives at B; step 6 packaged-app launch (`npm run app:dist`).### 11.3 P2P re-probe fix (2026-12-08, second Part B attempt)
+
+Kevin's second Part B run still showed no `message-received` on B after A sent 'hello'. Diagnosis: the one-shot probe at join time fires before Steam's lobby membership cache propagates — `getMembers()` returns an empty/stale list immediately after `join()`, so `probeP2PSessions()` sends nothing. And A never probes B because `lobbyChatUpdate` (which triggers peer-joined → probe) hasn't fired yet due to the same cache lag.
+
+**Fix:** Added a periodic re-probe timer (`P2P_REPROBE_INTERVAL_MS = 2000`) that starts on host/join and stops on leave/shutdown. Each tick calls `probeP2PSessions()`, which now builds a *local* target set from both `knownMembers` (callback-acknowledged) AND the live lobby's `getMembers()` (catches cache lag). The local set does NOT mutate `knownMembers` — that remains the authoritative dedup set for `peer-joined` events (fixing a bug where the probe refresh was pre-adding peers and suppressing the callback event).
+
+Gates: tsc clean, eslint 0 errors, **115/115 tests**. Tests updated to use fake timers + filter probe packets from send-count assertions.

@@ -34,6 +34,15 @@ const P2P_PROBE = new Uint8Array([0x53, 0x4f]); // "SO" — session-open probe
  *  readP2PPacket, which the library does not do for us. */
 const INBOUND_POLL_INTERVAL_MS = 10;
 
+/**
+ * P2P session re-probe interval in ms. Lobby membership callbacks and the
+ * p2PSessionRequest exchange are asynchronous — a just-joined peer may not
+ * appear in getMembers() immediately, and even after probes go out the
+ * recipient needs ~1s to accept. Re-probing every 2s while in a session
+ * ensures P2P sessions establish regardless of callback timing.
+ */
+const P2P_REPROBE_INTERVAL_MS = 2000;
+
 /** Lobby metadata keys written on host (read back by toLobbyInfo). */
 const KEY_SERVER_NAME = 'serverName';
 const KEY_OWNER = 'owner';
@@ -131,6 +140,7 @@ export class SteamManager {
   private lobby: SteamLobbyLike | null = null;
   private cachedLobbies: SteamLobbyLike[] = [];
   private pumpTimer: ReturnType<typeof setInterval> | null = null;
+  private reprobeTimer: ReturnType<typeof setInterval> | null = null;
   private callbackHandles: Array<{ disconnect(): void }> = [];
   private handlers = new Set<EventHandler>();
   private messageHandler: ((from: string, data: Uint8Array) => void) | null = null;
@@ -182,6 +192,7 @@ export class SteamManager {
       clearInterval(this.pumpTimer);
       this.pumpTimer = null;
     }
+    this.stopReprobe();
     for (const handle of this.callbackHandles) {
       handle.disconnect();
     }
@@ -221,6 +232,9 @@ export class SteamManager {
       this.emit({ type: 'host-complete', success: true });
       // Probe any members already present (rare for a fresh lobby, but cheap).
       this.probeP2PSessions();
+      // Start periodic re-probe: catches peers who join after host-complete
+      // and handles Steam cache lag in getMembers().
+      this.startReprobe();
       return true;
     } catch (error) {
       this.emitError(`hostSession failed: ${errorMessage(error)}`);
@@ -277,6 +291,11 @@ export class SteamManager {
       // Probe every existing member so P2P sessions get established in both
       // directions before the first real send.
       this.probeP2PSessions();
+      // Start periodic re-probe: the host may not appear in getMembers()
+      // immediately due to Steam cache lag, and the p2PSessionRequest exchange
+      // is asynchronous (~1s). Re-probing every 2s ensures delivery works
+      // regardless of callback timing.
+      this.startReprobe();
       return SteamJoinResult.Success;
     } catch (error) {
       const result = mapJoinFailure(error instanceof Error ? error : String(error));
@@ -338,17 +357,48 @@ export class SteamManager {
    * P2P sessions. Fire-and-forget: failures are not surfaced because the
    * recipient's auto-accept is what matters, and sendToLobby retries handle
    * any residual delivery issues.
+   *
+   * Probes target BOTH knownMembers (acknowledged via callback) AND any
+   * members visible in the live lobby object (catches Steam cache lag where
+   * getMembers() shows peers before lobbyChatUpdate fires). The probe target
+   * list is local — it does NOT mutate knownMembers, which remains the
+   * authoritative "peers acknowledged via callback" set for peer-joined dedup.
    */
   private probeP2PSessions(): void {
     if (!this.client || !this.status.available) return;
     const self = this.status.identity?.steamId;
-    for (const member of this.knownMembers) {
+    // Build a local probe target set: knownMembers + live lobby members.
+    const targets = new Set(this.knownMembers);
+    if (this.lobby) {
+      try {
+        for (const m of this.lobby.getMembers()) {
+          targets.add(m.steamId64.toString());
+        }
+      } catch {
+        // Lobby object may be stale; use knownMembers as-is.
+      }
+    }
+    for (const member of targets) {
       if (member === self) continue;
       try {
         this.client.networking.sendP2PPacket(BigInt(member), SEND_TYPE_UNRELIABLE, P2P_PROBE);
       } catch {
         // Best-effort; the recipient may not be reachable yet.
       }
+    }
+  }
+
+  /** Start the periodic re-probe timer (idempotent). */
+  private startReprobe(): void {
+    if (this.reprobeTimer !== null) return;
+    this.reprobeTimer = setInterval(() => this.probeP2PSessions(), P2P_REPROBE_INTERVAL_MS);
+  }
+
+  /** Stop the periodic re-probe timer. */
+  private stopReprobe(): void {
+    if (this.reprobeTimer !== null) {
+      clearInterval(this.reprobeTimer);
+      this.reprobeTimer = null;
     }
   }
 
@@ -441,6 +491,7 @@ export class SteamManager {
     const lobby = this.lobby;
     this.lobby = null;
     this.knownMembers.clear();
+    this.stopReprobe();
     if (!lobby) return true;
     try {
       lobby.leave();
