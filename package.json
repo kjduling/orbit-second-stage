@@ -23,7 +23,7 @@
     "build:app": "node scripts/build-app.mjs",
     "app:dev": "node scripts/app-dev.mjs",
     "app:start": "npm run build && npm run build:app && electron .",
-    "app:startDbg": "VITE_DEBUG=true ELECTRON_DEBUG=1 npm run app:start",
+    "app:startDbg": "VITE_DEBUG=true ELECTRON_DEBUG=1 STEAM_DEBUG=1 npm run app:start",
     "app:dist": "npm run build && npm run build:app && electron-builder",
     "app:distDbg": "VITE_DEBUG=true npm run app:dist",
     "steam:smoke": "node scripts/steam-smoke.mjs",

@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { join } from 'node:path';
+import { Logger, LogLevel } from '@orbit-second-stage/logger';
 import { SteamManager, type SteamworksModule } from './steam/SteamManager';
 import {
   encodeEvent,
@@ -130,7 +131,19 @@ function registerSteamIpc(steam: SteamManager): () => void {
  * failure mode (missing native binding, Steam not running, invalid app id)
  * degrades to a status the renderer can read through `window.steam.getStatus()`.
  */
+/**
+ * Steam diagnostics live in the main process, so their Logger output lands in
+ * the terminal that launched Electron (app-dev.mjs inherits stdio) — NOT the
+ * renderer DevTools console. Debug level is on for unpackaged runs and can be
+ * forced on in a packaged build with STEAM_DEBUG=1.
+ */
+function configureSteamLogging(): void {
+  const verbose = process.env.STEAM_DEBUG === '1' || !app.isPackaged;
+  Logger.setLogLevel(verbose ? LogLevel.DEBUG : LogLevel.ERROR);
+}
+
 async function initializeSteam(): Promise<void> {
+  configureSteamLogging();
   let steamworksModule: SteamworksModule | null = null;
   try {
     // Dynamic import keeps a native-binding load failure non-fatal. esbuild

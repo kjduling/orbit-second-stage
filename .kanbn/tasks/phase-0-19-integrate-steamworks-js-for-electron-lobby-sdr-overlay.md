@@ -103,6 +103,15 @@ Integrate steamworks.js for Electron — full Steam SDK access including lobby m
   Gates: tsc clean, eslint 0 errors, 115/115 tests. Tests updated to use fake timers + filter probe packets from send-count assertions.
   
   REMAINING (manual, Kevin): re-run Part B — wait ~3s after B joins before A sends (gives re-probe time to establish P2P session); step 6 packaged-app launch.
+- author: Qwen
+  date: 2026-12-08T19:20:38.763Z
+  Third Part B attempt (2026-12-08): still no delivery, and Kevin's logs show NO peer-joined on either side — the re-probe fix alone did not resolve it. Verified against steamworks.js v0.4.0 source + callbacks.d.ts: callback enum values (5/6), field names (lobby/user_changed/member_state_change/remote), and the 30Hz pump in init() all match our handlers, so the wiring is correct on paper. Remaining suspects (need runtime data): (1) both instances on the same Steam account → identity collision; (2) lobbyChatUpdate guard `value.lobby !== this.lobby.id` rejecting due to napi type mismatch; (3) probes sent but p2PSessionRequest/accept never completing on the receiver. Also found: sendToLobby returns true when getMembers() yields zero targets (delivers to nobody while reporting success) — now warned via Logger.
+  
+  INSTRUMENTATION (this change): SteamManager now logs through @orbit-second-stage/logger at every decision point — init identity + callback registration result, hostSession lobby id, joinSession raw getMembers() snapshot, sendToLobby target list + per-attempt sendP2PPacket results, probe targets + queued results, raw lobbyChatUpdate payload (incl. typeof lobby) + guard decisions, p2PSessionRequest + accept, inbound packet reads (probe drops vs real messages), re-probe timer start/stop, destroyLobby. main.ts configures Logger to DEBUG for unpackaged runs (STEAM_DEBUG=1 forces it in packaged builds). Main-process logs appear in the TERMINAL that launched each Electron instance (stdio inherit), not renderer DevTools.
+  
+  Gates: tsc clean, eslint 0 errors, 115/115 tests, esbuild main bundle builds with logger resolved.
+  
+  REMAINING (manual, Kevin): re-run Part B watching BOTH terminals; the log lines pinpoint which suspect is real. Then step 6 packaged-app launch.
 
 ## History
 

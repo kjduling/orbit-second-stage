@@ -8,6 +8,7 @@ import {
   type SteamEvent,
   type SteamStatus,
 } from '../../src/network/SteamworksIntegration';
+import { Logger } from '@orbit-second-stage/logger';
 
 /** steamworks.js LobbyType values (const enum — numeric literals). */
 const LobbyType = { Private: 0, Public: 2 } as const;
@@ -168,20 +169,28 @@ export class SteamManager {
         personaName: usablePersonaName(this.client.localplayer.getName()) ?? '',
       };
       this.status.available = true;
+      Logger.info('[SteamManager] init ok', {
+        appId,
+        self: steamId,
+        personaName: this.status.identity.personaName,
+      });
       this.startPump();
       try {
         this.registerCallbacks();
+        Logger.info('[SteamManager] callbacks registered (LobbyChatUpdate=5, P2PSessionRequest=6)');
       } catch (error) {
         // Callback registration is best-effort: Steam is connected and lobby
         // operations work without it — only peer-joined/peer-left events and
         // P2P auto-accept are lost. Keeping available:true means the status
         // never claims "unavailable" while the SDK is actually live (and no
         // confusing available+error combination can be observed).
+        Logger.error('[SteamManager] callback registration failed:', error);
         this.emitError(`callback registration failed: ${errorMessage(error)}`);
       }
     } catch (error) {
       this.client = null;
       this.status.error = error instanceof Error ? error.message : String(error);
+      Logger.error('[SteamManager] init failed:', error);
     }
     return this.getStatus();
   }
@@ -229,6 +238,10 @@ export class SteamManager {
       lobby.setData(KEY_OWNER, identity.personaName);
       lobby.setData(KEY_IS_PRIVATE, String(Boolean(options.isPrivate)));
       this.knownMembers = new Set([identity.steamId]);
+      Logger.info('[SteamManager] hostSession: lobby created', {
+        lobbyId: lobby.id.toString(),
+        self: identity.steamId,
+      });
       this.emit({ type: 'host-complete', success: true });
       // Probe any members already present (rare for a fresh lobby, but cheap).
       this.probeP2PSessions();
@@ -281,12 +294,16 @@ export class SteamManager {
       // is not actually a member and receives no lobby callbacks.
       const lobby = await joined.join();
       this.lobby = lobby;
-      this.knownMembers = new Set(
-        lobby
-          .getMembers()
-          .map((m) => m.steamId64.toString())
-          .filter((id) => id !== this.status.identity?.steamId),
-      );
+      // Log the raw membership snapshot: Steam's lobby cache can lag behind
+      // join(), and an empty/stale list here is exactly why probes find no
+      // targets (the re-probe timer is the recovery path).
+      const rawMembers = lobby.getMembers().map((m) => m.steamId64.toString());
+      Logger.info('[SteamManager] joinSession: joined', {
+        lobbyId: lobby.id.toString(),
+        self: this.status.identity?.steamId,
+        rawMembers,
+      });
+      this.knownMembers = new Set(rawMembers.filter((id) => id !== this.status.identity?.steamId));
       this.emit({ type: 'join-complete', success: true, result: SteamJoinResult.Success });
       // Probe every existing member so P2P sessions get established in both
       // directions before the first real send.
@@ -323,6 +340,12 @@ export class SteamManager {
       .getMembers()
       .map((m) => m.steamId64.toString())
       .filter((id) => id !== this.status.identity?.steamId);
+    Logger.debug('[SteamManager] sendToLobby', { bytes: data.length, targets });
+    if (targets.length === 0) {
+      // getMembers() lagging behind join() yields an empty target list; the
+      // broadcast then "succeeds" while delivering to nobody. Surface it.
+      Logger.warn('[SteamManager] sendToLobby: lobby shows no peers — packet delivered to nobody');
+    }
     for (const target of targets) {
       let delivered = false;
       for (let attempt = 0; attempt < MAX_SEND_ATTEMPTS && !delivered; attempt++) {
@@ -335,6 +358,7 @@ export class SteamManager {
         } catch {
           delivered = false;
         }
+        Logger.debug('[SteamManager] sendToLobby attempt', { target, attempt, delivered });
       }
       if (!delivered) {
         this.emitError(
@@ -378,12 +402,19 @@ export class SteamManager {
         // Lobby object may be stale; use knownMembers as-is.
       }
     }
-    for (const member of targets) {
-      if (member === self) continue;
+    const probeTargets = [...targets].filter((member) => member !== self);
+    Logger.debug('[SteamManager] probe: sending to', probeTargets);
+    for (const member of probeTargets) {
       try {
-        this.client.networking.sendP2PPacket(BigInt(member), SEND_TYPE_UNRELIABLE, P2P_PROBE);
-      } catch {
+        const queued = this.client.networking.sendP2PPacket(
+          BigInt(member),
+          SEND_TYPE_UNRELIABLE,
+          P2P_PROBE,
+        );
+        Logger.debug('[SteamManager] probe sent', { target: member, queued });
+      } catch (error) {
         // Best-effort; the recipient may not be reachable yet.
+        Logger.debug('[SteamManager] probe threw', { target: member, error: errorMessage(error) });
       }
     }
   }
@@ -391,12 +422,14 @@ export class SteamManager {
   /** Start the periodic re-probe timer (idempotent). */
   private startReprobe(): void {
     if (this.reprobeTimer !== null) return;
+    Logger.debug(`[SteamManager] re-probe timer started (${P2P_REPROBE_INTERVAL_MS}ms)`);
     this.reprobeTimer = setInterval(() => this.probeP2PSessions(), P2P_REPROBE_INTERVAL_MS);
   }
 
   /** Stop the periodic re-probe timer. */
   private stopReprobe(): void {
     if (this.reprobeTimer !== null) {
+      Logger.debug('[SteamManager] re-probe timer stopped');
       clearInterval(this.reprobeTimer);
       this.reprobeTimer = null;
     }
@@ -446,8 +479,13 @@ export class SteamManager {
           packet.data.length === P2P_PROBE.length &&
           packet.data.every((byte, i) => byte === P2P_PROBE[i])
         ) {
+          Logger.debug('[SteamManager] inbound: dropped probe from', from);
           continue;
         }
+        Logger.info('[SteamManager] inbound: message received', {
+          from,
+          bytes: packet.data.length,
+        });
         this.messageHandler?.(from, packet.data);
       }
     } catch {
@@ -461,10 +499,24 @@ export class SteamManager {
       client.callback.register(
         CALLBACK_LOBBY_CHAT_UPDATE,
         (value: { lobby: bigint; user_changed: bigint; member_state_change: number }) => {
-          if (this.lobby && value.lobby !== this.lobby.id) return;
+          // Log the raw callback payload: if `lobby` arrives as anything other
+          // than the bigint we compare against, the guard below silently drops
+          // every membership change and peer-joined never fires.
+          Logger.debug('[SteamManager] lobbyChatUpdate', {
+            lobby: String(value.lobby),
+            lobbyType: typeof value.lobby,
+            userChanged: String(value.user_changed),
+            memberStateChange: value.member_state_change,
+            currentLobbyId: this.lobby ? String(this.lobby.id) : null,
+          });
+          if (this.lobby && value.lobby !== this.lobby.id) {
+            Logger.debug('[SteamManager] lobbyChatUpdate ignored: different lobby');
+            return;
+          }
           const id = value.user_changed.toString();
           if (value.member_state_change === MEMBER_STATE_ENTERED && !this.knownMembers.has(id)) {
             this.knownMembers.add(id);
+            Logger.info('[SteamManager] peer joined', { steamId: id });
             this.emit({ type: 'peer-joined', steamId: id, personaName: '' });
             // New member: probe them so a P2P session exists before they send.
             this.probeP2PSessions();
@@ -472,15 +524,19 @@ export class SteamManager {
             value.member_state_change === MEMBER_STATE_LEFT &&
             this.knownMembers.delete(id)
           ) {
+            Logger.info('[SteamManager] peer left', { steamId: id });
             this.emit({ type: 'peer-left', steamId: id });
           }
         },
       ),
       client.callback.register(CALLBACK_P2P_SESSION_REQUEST, (value: { remote: bigint }) => {
+        Logger.info('[SteamManager] p2PSessionRequest from', String(value.remote));
         try {
           client.networking.acceptP2PSession(value.remote);
-        } catch {
+          Logger.debug('[SteamManager] p2PSession accepted', String(value.remote));
+        } catch (error) {
           // Auto-accept is best-effort.
+          Logger.error('[SteamManager] acceptP2PSession failed:', error);
         }
       }),
     );
@@ -488,6 +544,9 @@ export class SteamManager {
 
   /** Leave + clear the current lobby. Returns whether cleanup succeeded. */
   private async destroyLobby(): Promise<boolean> {
+    Logger.debug('[SteamManager] destroyLobby', {
+      lobbyId: this.lobby ? String(this.lobby.id) : null,
+    });
     const lobby = this.lobby;
     this.lobby = null;
     this.knownMembers.clear();
