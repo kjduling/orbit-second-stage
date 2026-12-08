@@ -78,6 +78,22 @@ Integrate steamworks.js for Electron — full Steam SDK access including lobby m
   Also documented how to check window.steam.getStatus() in the running app (app:startDbg → detached DevTools → Console) in design/steam-smoke-test.md Part B.
   
   REMAINING (manual, Kevin): Part B two-instance host/join + step 6 packaged-app launch (npm run app:dist).
+- author: Qwen
+  date: 2026-12-08T00:53:01.302Z
+  Kevin's Part B manual test (2026-12-07, two Steam accounts REDACTED_STEAM_NAME + REDACTED_STEAM_NAME):
+  
+  PASSED: B found A's lobby among 50 via findSessions, joinSession returned 'success', both instances emitted session-list-updated + join-complete. The lobby discovery/join path works end-to-end.
+  
+  FAILED: A's sendToLobby('hello') returned true but B never received it. Root cause: SendP2PPacket silently fails when no P2P session exists with the recipient — sessions are established by the RECEIVING side accepting via acceptP2PSession when p2PSessionRequest fires, so neither side could send until both probed.
+  
+  FIX (SteamManager.ts):
+  1. joinSession now calls .join() on the wrapper returned by joinLobby (steamworks.js resolves with a wrapper; the native JoinLobby only happens via .join()). Without this B was not actually a member and received no lobby callbacks.
+  2. New probeP2PSessions(): sends a tiny [0x53,0x4f] ("SO") probe to every known member after host/join and on every peer-joined event, triggering the p2PSessionRequest → acceptP2PSession exchange bidirectionally.
+  3. Inbound pump drops probes silently (never surfaces as message-received) and now drains even without a message handler registered (probes must not queue up).
+  
+  Gates: tsc clean, eslint 0 errors, 115/115 tests (3 new: join spy assertion, probe drop, drain-without-handler). Design doc Part B updated with P2P session note + troubleshooting.
+  
+  REMAINING (manual, Kevin): re-run Part B to confirm 'hello' now arrives at B; step 6 packaged-app launch check.
 
 ## History
 

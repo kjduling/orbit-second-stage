@@ -84,6 +84,18 @@ but we still have sockets open!` — steamworks.js's native teardown quirk after
    window.steam.onEvent((e) => console.log('[steam]', e))
    ```
 
+   **P2P session note:** steamworks.js's `SendP2PPacket` silently fails when no
+   P2P session exists with the recipient. Sessions are established by the
+   *receiving* side accepting via `acceptP2PSession` when a `p2PSessionRequest`
+   callback fires — so neither side can send until both have probed. SteamManager
+   now sends a tiny probe packet (`[0x53, 0x4f]` = "SO") to every known member
+   after host/join and on every `peer-joined` event; the recipient's auto-accept
+   (registered in `registerCallbacks`) completes the session bidirectionally.
+   Probes are dropped silently by the inbound pump — they never surface as
+   `message-received`. If B still does not receive A's packet, check that both
+   instances registered callbacks (no `error` event in either console) and that
+   ~1s has elapsed since join for the session exchange to complete.
+
 5. **Instance A** sends a packet; **B** receives it through `onEvent` as a
    `message-received` event (data arrives as a plain `number[]`):
 

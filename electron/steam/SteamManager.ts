@@ -18,6 +18,17 @@ const SEND_TYPE_UNRELIABLE = 0;
 /** Maximum send attempts before giving up (archived-ticket requirement). */
 const MAX_SEND_ATTEMPTS = 3;
 
+/**
+ * P2P session probes: SendP2PPacket silently fails (or queues into the void)
+ * when no P2P session exists with the recipient. Sessions are established by
+ * the RECEIVING side accepting via acceptP2PSession when a p2PSessionRequest
+ * callback fires — so each side must probe the other to trigger that exchange.
+ * We send a tiny probe packet to every known member after host/join and on
+ * every peer-joined event; the recipient's auto-accept (registered in
+ * registerCallbacks) completes the session bidirectionally.
+ */
+const P2P_PROBE = new Uint8Array([0x53, 0x4f]); // "SO" — session-open probe
+
 /** Inbound P2P poll interval in ms. steamworks.js pumps its own Steam
  *  callbacks internally (30 Hz, started by init()); this timer only drains
  *  readP2PPacket, which the library does not do for us. */
@@ -72,6 +83,9 @@ export interface SteamClientLike {
 /** The slice of a steamworks.js Lobby this manager touches (mockable). */
 export interface SteamLobbyLike {
   id: bigint;
+  /** steamworks.js resolves joinLobby with a wrapper; .join() performs the
+   *  native JoinLobby and resolves with the live Lobby object. */
+  join(): Promise<SteamLobbyLike>;
   leave(): void;
   getMemberCount(): bigint;
   getMemberLimit(): bigint | null;
@@ -205,6 +219,8 @@ export class SteamManager {
       lobby.setData(KEY_IS_PRIVATE, String(Boolean(options.isPrivate)));
       this.knownMembers = new Set([identity.steamId]);
       this.emit({ type: 'host-complete', success: true });
+      // Probe any members already present (rare for a fresh lobby, but cheap).
+      this.probeP2PSessions();
       return true;
     } catch (error) {
       this.emitError(`hostSession failed: ${errorMessage(error)}`);
@@ -246,9 +262,21 @@ export class SteamManager {
     if (!this.requireAvailable('joinSession')) return SteamJoinResult.UnknownError;
     try {
       const joined = await this.client!.matchmaking.joinLobby(BigInt(lobbyId));
-      this.lobby = joined;
-      this.knownMembers = new Set(joined.getMembers().map((m) => m.steamId64.toString()));
+      // steamworks.js resolves joinLobby with a Lobby wrapper; the native
+      // JoinLobby call only happens via .join() on it. Without this the client
+      // is not actually a member and receives no lobby callbacks.
+      const lobby = await joined.join();
+      this.lobby = lobby;
+      this.knownMembers = new Set(
+        lobby
+          .getMembers()
+          .map((m) => m.steamId64.toString())
+          .filter((id) => id !== this.status.identity?.steamId),
+      );
       this.emit({ type: 'join-complete', success: true, result: SteamJoinResult.Success });
+      // Probe every existing member so P2P sessions get established in both
+      // directions before the first real send.
+      this.probeP2PSessions();
       return SteamJoinResult.Success;
     } catch (error) {
       const result = mapJoinFailure(error instanceof Error ? error : String(error));
@@ -304,6 +332,26 @@ export class SteamManager {
     this.messageHandler = handler;
   }
 
+  /**
+   * Sends a tiny probe packet to every known member (excluding self) to
+   * trigger the p2PSessionRequest → acceptP2PSession exchange that establishes
+   * P2P sessions. Fire-and-forget: failures are not surfaced because the
+   * recipient's auto-accept is what matters, and sendToLobby retries handle
+   * any residual delivery issues.
+   */
+  private probeP2PSessions(): void {
+    if (!this.client || !this.status.available) return;
+    const self = this.status.identity?.steamId;
+    for (const member of this.knownMembers) {
+      if (member === self) continue;
+      try {
+        this.client.networking.sendP2PPacket(BigInt(member), SEND_TYPE_UNRELIABLE, P2P_PROBE);
+      } catch {
+        // Best-effort; the recipient may not be reachable yet.
+      }
+    }
+  }
+
   /** Session auth ticket bytes for web-API verification; null when unavailable. */
   async getAuthTicket(): Promise<number[] | null> {
     if (!this.requireAvailable('getAuthTicket')) return null;
@@ -337,11 +385,20 @@ export class SteamManager {
   }
 
   private pumpInboundMessages(): void {
-    if (!this.client || !this.messageHandler) return;
+    if (!this.client) return;
     try {
       while (this.client.networking.isP2PPacketAvailable() > 0) {
         const packet = this.client.networking.readP2PPacket(65536);
-        this.messageHandler(packet.steamId.steamId64.toString(), packet.data);
+        const from = packet.steamId.steamId64.toString();
+        // Drop session-open probes silently — they exist only to trigger the
+        // p2PSessionRequest → accept exchange, not to carry game data.
+        if (
+          packet.data.length === P2P_PROBE.length &&
+          packet.data.every((byte, i) => byte === P2P_PROBE[i])
+        ) {
+          continue;
+        }
+        this.messageHandler?.(from, packet.data);
       }
     } catch {
       // Transient read failures are ignored; the next pump tick retries.
@@ -359,6 +416,8 @@ export class SteamManager {
           if (value.member_state_change === MEMBER_STATE_ENTERED && !this.knownMembers.has(id)) {
             this.knownMembers.add(id);
             this.emit({ type: 'peer-joined', steamId: id, personaName: '' });
+            // New member: probe them so a P2P session exists before they send.
+            this.probeP2PSessions();
           } else if (
             value.member_state_change === MEMBER_STATE_LEFT &&
             this.knownMembers.delete(id)

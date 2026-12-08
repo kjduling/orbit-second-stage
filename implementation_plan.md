@@ -356,4 +356,19 @@ Kevin ran `npm run steam:smoke` against his live Steam client and `window.steam.
 
 Gates after fixes: `tsc` clean, `eslint` 0 errors, **114/114 tests** (new regression test included). The `Trying to close low level socket support...` line at smoke exit is a benign steamworks.js native teardown quirk, documented in `design/steam-smoke-test.md`.
 
-Remaining manual gates: Part B two-instance host/join (needs Kevin) and step 6 packaged-app launch check.
+Remaining manual gates: Part B two-instance host/join (needs Kevin) and step 6 packaged-app launch check.### 11.2 Part B manual-test findings + P2P session fix (2026-12-07)
+
+Kevin ran the two-instance Part B procedure with two Steam accounts (REDACTED_STEAM_NAME on A, REDACTED_STEAM_NAME on B). Results:
+
+**PASSED:** lobby discovery + join work end-to-end — B's `findSessions()` saw A's lobby among 50, `joinSession()` returned `'success'`, both instances emitted `session-list-updated` and `join-complete`.
+
+**FAILED:** A's `sendToLobby(new TextEncoder().encode('hello'))` returned `true` but B never received the packet. Root cause: `SendP2PPacket` silently fails (queues into the void) when no P2P session exists with the recipient. Steam establishes P2P sessions via the *receiving* side calling `AcceptP2PSessionWithUser` when a `p2PSessionRequest` callback fires — so neither side could send until both had probed each other.
+
+**Fix (SteamManager.ts):**
+1. `joinSession` now calls `.join()` on the wrapper returned by `joinLobby`. steamworks.js resolves `joinLobby` with a Lobby *wrapper*; the native `JoinLobby` call only happens via `.join()` on it. Without this, B was not actually a lobby member and received no lobby callbacks (including `p2PSessionRequest`).
+2. New `probeP2PSessions()`: sends a tiny `[0x53, 0x4f]` ("SO") probe packet to every known member after host/join and on every `peer-joined` event. This triggers the `p2PSessionRequest` → `acceptP2PSession` exchange bidirectionally, establishing P2P sessions before the first real send.
+3. Inbound pump drops probes silently (they never surface as `message-received`) and now drains packets even without a message handler registered — probes must not accumulate in the native queue.
+
+Gates after fix: `tsc` clean, `eslint` 0 errors, **115/115 tests** (3 new: join-spy assertion proving `.join()` is called, probe-drop test, drain-without-handler test). `design/steam-smoke-test.md` Part B updated with a P2P session note and troubleshooting guidance.
+
+Remaining manual gates: re-run Part B to confirm 'hello' arrives at B; step 6 packaged-app launch (`npm run app:dist`).

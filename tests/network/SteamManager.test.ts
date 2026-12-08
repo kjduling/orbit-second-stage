@@ -36,8 +36,9 @@ interface LobbyOverrides {
 
 const makeLobby = (overrides: LobbyOverrides = {}): SteamLobbyLike => {
   const data = new Map<string, string>(Object.entries(overrides.data ?? {}));
-  return {
+  const lobby: SteamLobbyLike = {
     id: overrides.id ?? BigInt('900'),
+    join: vi.fn(async () => lobby),
     leave: vi.fn(() => {
       if (overrides.leaveThrows) throw new Error('leave failed');
     }),
@@ -56,16 +57,23 @@ const makeLobby = (overrides: LobbyOverrides = {}): SteamLobbyLike => {
     }),
     getData: vi.fn((key: string) => data.get(key) ?? null),
   };
+  return lobby;
 };
 
 interface ClientHarness {
   client: SteamClientLike;
   /** Fires a registered steamworks.js callback by enum value, as the library pump would. */
   fire(name: number, value: unknown): void;
+  /** The .join() spy on the wrapper returned by joinLobby (set per call). */
+  joinSpy: ReturnType<typeof vi.fn> | null;
 }
+
+/** Set inside makeClient's joinLobby mock; read by tests to assert .join() was called. */
+let joinLobbySpyForTest: ReturnType<typeof vi.fn> | null = null;
 
 const makeClient = (overrides: { personaName?: string } = {}): ClientHarness => {
   const callbacks = new Map<number, Array<(value: never) => void>>();
+  joinLobbySpyForTest = null;
   const client = {
     localplayer: {
       getSteamId: vi.fn(() => ({ steamId64: SELF })),
@@ -73,9 +81,23 @@ const makeClient = (overrides: { personaName?: string } = {}): ClientHarness => 
     },
     matchmaking: {
       createLobby: vi.fn(async () => makeLobby()),
-      joinLobby: vi.fn(async () =>
-        makeLobby({ id: BigInt('901'), members: [{ steamId64: SELF }] }),
-      ),
+      joinLobby: vi.fn(async () => {
+        // steamworks.js resolves joinLobby with a wrapper; .join() performs
+        // the native JoinLobby and resolves with the live Lobby object.
+        const joined = makeLobby({
+          id: BigInt('901'),
+          members: [{ steamId64: SELF }, { steamId64: PEER }],
+        });
+        const joinSpy = vi.fn(async () => joined);
+        // The wrapper carries an own-property join spy so tests can assert
+        // the manager actually called .join(). makeLobby's own join resolves
+        // to itself, which would not prove the manager invoked it.
+        const wrapper = { ...joined, join: joinSpy } satisfies SteamLobbyLike;
+        // Expose on the harness for direct assertion (mock.results[0].value
+        // is the resolved promise value in vitest's async bookkeeping).
+        joinLobbySpyForTest = joinSpy;
+        return wrapper;
+      }),
       getLobbies: vi.fn(async () => [] as SteamLobbyLike[]),
     },
     networking: {
@@ -101,6 +123,9 @@ const makeClient = (overrides: { personaName?: string } = {}): ClientHarness => 
     fire: (name, value) => {
       for (const handler of callbacks.get(name) ?? []) handler(value as never);
     },
+    get joinSpy() {
+      return joinLobbySpyForTest;
+    },
   };
 };
 
@@ -123,7 +148,16 @@ const setup = (options: SetupOptions = {}) => {
   manager.on('*', (event) => {
     events.push(event);
   });
-  return { manager, steamworks, client: harness.client, fire: harness.fire, events };
+  return {
+    manager,
+    steamworks,
+    client: harness.client,
+    fire: harness.fire,
+    events,
+    get joinSpy() {
+      return harness.joinSpy;
+    },
+  };
 };
 
 const errorMessages = (events: SteamEvent[]): string[] =>
@@ -348,12 +382,17 @@ describe('findSessions', () => {
 
 describe('joinSession', () => {
   it('joins by id with a typed success result', async () => {
-    const { manager, client, events } = setup();
+    const harness = setup();
+    const { manager, client, events } = harness;
     manager.init(480);
 
     await expect(manager.joinSession('901')).resolves.toBe(SteamJoinResult.Success);
 
     expect(client.matchmaking.joinLobby).toHaveBeenCalledWith(BigInt('901'));
+    // The native join only happens via .join() on the wrapper — without it
+    // the client is not actually a member and receives no lobby callbacks.
+    // The getter reads the spy set when joinLobby resolved.
+    expect(harness.joinSpy).toHaveBeenCalledTimes(1);
     expect(events).toContainEqual({
       type: 'join-complete',
       success: true,
@@ -549,15 +588,40 @@ describe('inbound P2P pump', () => {
     expect(client.networking.readP2PPacket).toHaveBeenCalledTimes(3);
   });
 
-  it('does nothing before a message handler is registered', () => {
+  it('drains packets even without a message handler (probes must not queue up)', () => {
     vi.useFakeTimers();
     const { manager, client } = setup();
     manager.init(480);
-    (client.networking.isP2PPacketAvailable as ReturnType<typeof vi.fn>).mockReturnValue(1);
+    // No onMessage registered — the pump still drains so session probes and
+    // stray packets do not accumulate in the native queue.
+    (client.networking.isP2PPacketAvailable as ReturnType<typeof vi.fn>)
+      .mockReturnValueOnce(1)
+      .mockReturnValue(0);
 
     vi.advanceTimersByTime(10);
 
-    expect(client.networking.readP2PPacket).not.toHaveBeenCalled();
+    expect(client.networking.readP2PPacket).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops session-open probes instead of delivering them', () => {
+    vi.useFakeTimers();
+    const { manager, client } = setup();
+    manager.init(480);
+    const received: Uint8Array[] = [];
+    manager.onMessage((_from, data) => received.push(data));
+
+    // The probe bytes are [0x53, 0x4f] ("SO").
+    (client.networking.isP2PPacketAvailable as ReturnType<typeof vi.fn>)
+      .mockReturnValueOnce(1)
+      .mockReturnValue(0);
+    (client.networking.readP2PPacket as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: new Uint8Array([0x53, 0x4f]),
+      steamId: { steamId64: PEER },
+    });
+
+    vi.advanceTimersByTime(10);
+
+    expect(received).toEqual([]);
   });
 });
 
