@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
   SteamIpc,
+  type FindSessionsOptions,
   type HostOptions,
   type SteamBridge,
   type SteamEvent,
@@ -51,7 +52,8 @@ contextBridge.exposeInMainWorld('electronInfo', {
 const steamBridge: SteamBridge = {
   getStatus: () => ipcRenderer.invoke(SteamIpc.status),
   hostSession: (options?: HostOptions) => ipcRenderer.invoke(SteamIpc.host, options),
-  findSessions: (maxResults?: number) => ipcRenderer.invoke(SteamIpc.findSessions, maxResults),
+  findSessions: (options?: FindSessionsOptions) =>
+    ipcRenderer.invoke(SteamIpc.findSessions, options),
   joinSession: (lobbyId: string) => ipcRenderer.invoke(SteamIpc.join, lobbyId),
   leaveSession: () => ipcRenderer.invoke(SteamIpc.leave),
   sendToLobby: (data: Uint8Array) => ipcRenderer.invoke(SteamIpc.send, Array.from(data)),

@@ -112,6 +112,21 @@ Integrate steamworks.js for Electron — full Steam SDK access including lobby m
   Gates: tsc clean, eslint 0 errors, 115/115 tests, esbuild main bundle builds with logger resolved.
   
   REMAINING (manual, Kevin): re-run Part B watching BOTH terminals; the log lines pinpoint which suspect is real. Then step 6 packaged-app launch.
+- author: Qwen
+  date: 2026-12-08T22:32:59.013Z
+  ROOT CAUSE FOUND (2026-12-08, from Kevin's instrumented two-instance run): B was joining the WRONG LOBBY. The DevTools snippet `joinSession(lobbies[0].lobbyId)` took the first of 50 raw Spacewar lobbies — tty logs prove B joined lobbies ...1071784 / ...680181 owned by strangers (76561199042274278, 76561199465862489, 76561198679200009), never A's ...9699. That single fact explains every symptom: A's probes to [] forever (nobody joins A), zero lobbyChatUpdate lines on both sides (no membership change in A's lobby — correct behavior!), sendToLobby targets [] → the "true" lie. The P2P/probe machinery was never the problem.
+  
+  FIX (MOSS pattern port, per Kevin's pointer to UMOSSSessionSubsystem::FindSessions): steamworks.js v0.4.0 exposes NO server-side lobby-list filters (matchmaking = createLobby/joinLobby/getLobbies only), so the client-side double-check from MOSS HandleFindSessionsComplete is implemented instead:
+  1. PROJECT_TAG_KEY='projectTag' / PROJECT_TAG='orbit-second-stage' constants in SteamworksIntegration.ts; hostSession stamps the tag on every lobby (MOSS ProjectTag).
+  2. findSessions(maxResults?: number) → findSessions(options?: FindSessionsOptions { maxResults, serverName, projectTag }): filters fetched lobbies by project tag (default on; null disables for debugging) + optional case-insensitive exact serverName match; caps after filtering; logs "matched X of Y" (MOSS parity). Bridge/preload/main handler signatures updated.
+  3. joinSession now logs serverName + projectTag of the joined lobby and WARNs when the tag is missing — a wrong-lobby join is now visible instantly in the tty.
+  4. design/steam-smoke-test.md Part B corrected: never join unfiltered [0]; use findSessions({ serverName }). Documented that SteamManager logs live in the launching terminal, not DevTools.
+  
+  Gates: tsc clean, eslint 0 errors (after --fix), 119/119 tests (4 new: tag exclusion, serverName case-insensitive filter, projectTag:null debug mode, cap-after-filter), esbuild main bundle builds.
+  
+  NOTE (renderer, unrelated to Steam): Kevin saw a new "LoadingScreen needs to be imported before..." init error in B's renderer. Likely cause: two concurrent app-dev runs each start a Vite server against the same root and share node_modules/.vite dep-optimizer cache → race can serve a bundle missing side-effect imports. Not caused by this change (renderer untouched). If it reproduces with a single instance, investigate deeper; candidate fix is a per-PID vite cacheDir in app-dev.mjs.
+  
+  REMAINING (manual, Kevin): re-run Part B with findSessions({ serverName }) — expect matched:1, tag-verified join, peer-joined on both sides, and message-received at B. Then step 6 packaged-app launch.
 
 ## History
 

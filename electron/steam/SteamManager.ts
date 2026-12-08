@@ -1,8 +1,11 @@
 import {
   DEFAULT_MAX_PLAYERS,
+  PROJECT_TAG,
+  PROJECT_TAG_KEY,
   SteamJoinResult,
   mapJoinFailure,
   usablePersonaName,
+  type FindSessionsOptions,
   type HostOptions,
   type LobbyInfo,
   type SteamEvent,
@@ -237,6 +240,9 @@ export class SteamManager {
       lobby.setData(KEY_SERVER_NAME, options.serverName ?? '');
       lobby.setData(KEY_OWNER, identity.personaName);
       lobby.setData(KEY_IS_PRIVATE, String(Boolean(options.isPrivate)));
+      // MOSS ProjectTag: identifies this as an Orbit Second Stage server so
+      // findSessions can filter out unrelated lobbies (see FindSessionsOptions).
+      lobby.setData(PROJECT_TAG_KEY, PROJECT_TAG);
       this.knownMembers = new Set([identity.steamId]);
       Logger.info('[SteamManager] hostSession: lobby created', {
         lobbyId: lobby.id.toString(),
@@ -256,13 +262,43 @@ export class SteamManager {
     }
   }
 
-  /** MOSS FindSessions: query and cache the lobby list. */
-  async findSessions(maxResults = 0): Promise<LobbyInfo[]> {
+  /**
+   * MOSS FindSessions + HandleFindSessionsComplete. steamworks.js exposes no
+   * server-side lobby-list filters, so the ProjectTag/serverName match happens
+   * client-side over the full getLobbies() result — the same double-check MOSS
+   * applies to each search result. Filtering by the project tag keeps unrelated
+   * Spacewar lobbies out of the list entirely.
+   */
+  async findSessions(options: FindSessionsOptions = {}): Promise<LobbyInfo[]> {
     if (!this.requireAvailable('findSessions')) return [];
     try {
       const lobbies = await this.client!.matchmaking.getLobbies();
-      this.cachedLobbies = maxResults > 0 ? lobbies.slice(0, maxResults) : lobbies;
-      const infos = this.cachedLobbies.map((lobby) => this.toLobbyInfo(lobby));
+      // null disables the tag filter (debugging); undefined uses PROJECT_TAG.
+      const tag = options.projectTag === null ? null : (options.projectTag ?? PROJECT_TAG);
+      const name = options.serverName?.trim().toLowerCase();
+      const matched = lobbies.filter((lobby) => {
+        if (tag !== null && this.readLobbyData(lobby, PROJECT_TAG_KEY) !== tag) return false;
+        if (
+          name !== undefined &&
+          this.readLobbyData(lobby, KEY_SERVER_NAME).trim().toLowerCase() !== name
+        ) {
+          return false;
+        }
+        return true;
+      });
+      const capped =
+        options.maxResults && options.maxResults > 0
+          ? matched.slice(0, options.maxResults)
+          : matched;
+      this.cachedLobbies = capped;
+      const infos = capped.map((lobby) => this.toLobbyInfo(lobby));
+      // MOSS: "Sessions matching the project: %d of %d."
+      Logger.info('[SteamManager] findSessions', {
+        fetched: lobbies.length,
+        matched: infos.length,
+        tag,
+        serverName: options.serverName ?? null,
+      });
       this.emit({ type: 'session-list-updated', lobbies: infos, success: true });
       return infos;
     } catch (error) {
@@ -298,11 +334,22 @@ export class SteamManager {
       // join(), and an empty/stale list here is exactly why probes find no
       // targets (the re-probe timer is the recovery path).
       const rawMembers = lobby.getMembers().map((m) => m.steamId64.toString());
+      // Verify the lobby identity: joining lobbies[0] of an unfiltered list
+      // lands in a stranger's game (Spacewar has thousands of lobbies).
+      const serverName = this.readLobbyData(lobby, KEY_SERVER_NAME);
+      const projectTag = this.readLobbyData(lobby, PROJECT_TAG_KEY);
       Logger.info('[SteamManager] joinSession: joined', {
         lobbyId: lobby.id.toString(),
         self: this.status.identity?.steamId,
         rawMembers,
+        serverName,
+        projectTag,
       });
+      if (projectTag !== PROJECT_TAG) {
+        Logger.warn(
+          '[SteamManager] joinSession: lobby has no matching project tag — this is probably not an Orbit Second Stage server',
+        );
+      }
       this.knownMembers = new Set(rawMembers.filter((id) => id !== this.status.identity?.steamId));
       this.emit({ type: 'join-complete', success: true, result: SteamJoinResult.Success });
       // Probe every existing member so P2P sessions get established in both
@@ -561,22 +608,24 @@ export class SteamManager {
     }
   }
 
+  /** Safe lobby data read — getData can throw on stale or invalid lobbies. */
+  private readLobbyData(lobby: SteamLobbyLike, key: string): string {
+    try {
+      return lobby.getData(key) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
   private toLobbyInfo(lobby: SteamLobbyLike): LobbyInfo {
-    const data = (key: string): string => {
-      try {
-        return lobby.getData(key) ?? '';
-      } catch {
-        return '';
-      }
-    };
     return {
       lobbyId: lobby.id.toString(),
-      serverName: data(KEY_SERVER_NAME),
-      ownerName: data(KEY_OWNER),
+      serverName: this.readLobbyData(lobby, KEY_SERVER_NAME),
+      ownerName: this.readLobbyData(lobby, KEY_OWNER),
       currentPlayers: Number(lobby.getMemberCount()),
       maxPlayers:
         lobby.getMemberLimit() === null ? DEFAULT_MAX_PLAYERS : Number(lobby.getMemberLimit()),
-      isPrivate: data(KEY_IS_PRIVATE) === 'true',
+      isPrivate: this.readLobbyData(lobby, KEY_IS_PRIVATE) === 'true',
     };
   }
 

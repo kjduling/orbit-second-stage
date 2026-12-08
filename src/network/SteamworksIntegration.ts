@@ -15,6 +15,14 @@ export const DEFAULT_STEAM_APP_ID = 480;
 /** Default lobby size cap when HostOptions.maxPlayers is omitted. */
 export const DEFAULT_MAX_PLAYERS = 16;
 
+/**
+ * Unique project tag stamped on every lobby we host (MOSS ProjectTag pattern).
+ * findSessions filters by it so unrelated lobbies — Spacewar alone has
+ * thousands — never show up in the list or get joined by accident.
+ */
+export const PROJECT_TAG_KEY = 'projectTag';
+export const PROJECT_TAG = 'orbit-second-stage';
+
 /** Mirrors UE's EOnJoinSessionCompleteResult / MOSS's EMOSSJoinResult. */
 export enum SteamJoinResult {
   Success = 'success',
@@ -34,6 +42,16 @@ export interface HostOptions {
   maxPlayers?: number;
   /** Private lobbies are unlisted (Steam LobbyType.Private vs .Public). */
   isPrivate?: boolean;
+}
+
+/** Options for findSessions — MOSS FindSessions(MaxResults) + ProjectTag filter. */
+export interface FindSessionsOptions {
+  /** Cap on returned lobbies; 0/undefined → no cap (MOSS MaxSearchResults). */
+  maxResults?: number;
+  /** Case-insensitive exact match on serverName; omitted → no name filter. */
+  serverName?: string;
+  /** Project tag to require; defaults to PROJECT_TAG, null disables the filter (debugging). */
+  projectTag?: string | null;
 }
 
 /** Mirrors FMOSSSessionInfo. */
@@ -89,7 +107,7 @@ export const SteamIpc = {
 export interface SteamBridge {
   getStatus(): Promise<SteamStatus>;
   hostSession(options?: HostOptions): Promise<boolean>;
-  findSessions(maxResults?: number): Promise<LobbyInfo[]>;
+  findSessions(options?: FindSessionsOptions): Promise<LobbyInfo[]>;
   joinSession(lobbyId: string): Promise<SteamJoinResult>;
   leaveSession(): Promise<void>;
   sendToLobby(data: Uint8Array): Promise<boolean>;

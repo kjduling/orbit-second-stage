@@ -6,6 +6,7 @@ import {
   encodeEvent,
   resolveAppId,
   SteamIpc,
+  type FindSessionsOptions,
   type HostOptions,
 } from '../src/network/SteamworksIntegration';
 
@@ -107,8 +108,8 @@ function createWindow(): BrowserWindow {
 function registerSteamIpc(steam: SteamManager): () => void {
   ipcMain.handle(SteamIpc.status, () => steam.getStatus());
   ipcMain.handle(SteamIpc.host, (_event, options?: HostOptions) => steam.hostSession(options));
-  ipcMain.handle(SteamIpc.findSessions, (_event, maxResults?: number) =>
-    steam.findSessions(maxResults),
+  ipcMain.handle(SteamIpc.findSessions, (_event, options?: FindSessionsOptions) =>
+    steam.findSessions(options),
   );
   ipcMain.handle(SteamIpc.join, (_event, lobbyId: string) => steam.joinSession(lobbyId));
   ipcMain.handle(SteamIpc.leave, () => steam.leaveSession());

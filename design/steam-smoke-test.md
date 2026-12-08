@@ -74,9 +74,25 @@ but we still have sockets open!` — steamworks.js's native teardown quirk after
 3. **Instance B** (client), devtools console:
 
    ```js
-   const lobbies = await window.steam.findSessions()  // sees A's lobby
+   // findSessions filters by the project tag by default — only Orbit Second
+   // Stage lobbies are listed, never Spacewar strangers. Match A's server name
+   // to pick the right one deterministically (case-insensitive).
+   const lobbies = await window.steam.findSessions({ serverName: 'smoke' })
    await window.steam.joinSession(lobbies[0].lobbyId) // → 'success'
    ```
+
+   ⚠️ Never join `findSessions({ projectTag: null })[0]` — that is the raw,
+   unfiltered list and index 0 is a random stranger's lobby. The main-process
+   tty logs `serverName`/`projectTag` on every join and warns when the tag is
+   missing, so a wrong-lobby join is visible immediately.
+
+   **Where the logs live:** SteamManager diagnostics (init identity, lobby
+   creation, raw membership snapshots, probe targets, callback payloads,
+   inbound packets) go through the shared Logger in the **Electron main
+   process** — they appear in the terminal that launched each instance
+   (`app-dev.mjs` inherits stdio), NOT the renderer DevTools console. Debug
+   level is automatic for unpackaged runs; `STEAM_DEBUG=1` forces it in
+   packaged builds.
 
 4. Both instances should emit `peer-joined` via the event subscription:
 

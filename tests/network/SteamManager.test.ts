@@ -7,6 +7,8 @@ import {
 } from '../../electron/steam/SteamManager';
 import {
   DEFAULT_MAX_PLAYERS,
+  PROJECT_TAG,
+  PROJECT_TAG_KEY,
   SteamJoinResult,
   type SteamEvent,
 } from '../../src/network/SteamworksIntegration';
@@ -253,6 +255,9 @@ describe('hostSession', () => {
     expect(lobby.setData).toHaveBeenCalledWith('serverName', '');
     expect(lobby.setData).toHaveBeenCalledWith('owner', 'Kevin');
     expect(lobby.setData).toHaveBeenCalledWith('isPrivate', 'false');
+    // MOSS ProjectTag: every hosted lobby must carry the unique tag so
+    // findSessions can filter out unrelated lobbies.
+    expect(lobby.setData).toHaveBeenCalledWith(PROJECT_TAG_KEY, PROJECT_TAG);
     expect(events).toContainEqual({ type: 'host-complete', success: true });
   });
 
@@ -315,7 +320,7 @@ describe('findSessions', () => {
         id: BigInt('555'),
         memberCount: BigInt('3'),
         memberLimit: BigInt('8'),
-        data: { serverName: 'S', owner: 'O', isPrivate: 'false' },
+        data: { serverName: 'S', owner: 'O', isPrivate: 'false', [PROJECT_TAG_KEY]: PROJECT_TAG },
       }),
     ]);
 
@@ -338,12 +343,12 @@ describe('findSessions', () => {
     const { manager, client } = setup();
     manager.init(480);
     (client.matchmaking.getLobbies as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
-      makeLobby({ id: BigInt('1') }),
-      makeLobby({ id: BigInt('2') }),
-      makeLobby({ id: BigInt('3') }),
+      makeLobby({ id: BigInt('1'), data: { [PROJECT_TAG_KEY]: PROJECT_TAG } }),
+      makeLobby({ id: BigInt('2'), data: { [PROJECT_TAG_KEY]: PROJECT_TAG } }),
+      makeLobby({ id: BigInt('3'), data: { [PROJECT_TAG_KEY]: PROJECT_TAG } }),
     ]);
 
-    const infos = await manager.findSessions(2);
+    const infos = await manager.findSessions({ maxResults: 2 });
 
     expect(infos.map((info) => info.lobbyId)).toEqual(['1', '2']);
   });
@@ -352,7 +357,7 @@ describe('findSessions', () => {
     const { manager, client } = setup();
     manager.init(480);
     (client.matchmaking.getLobbies as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
-      makeLobby({ memberLimit: null }),
+      makeLobby({ memberLimit: null, data: { [PROJECT_TAG_KEY]: PROJECT_TAG } }),
     ]);
 
     const [info] = await manager.findSessions();
@@ -377,6 +382,68 @@ describe('findSessions', () => {
     const { manager } = setup();
 
     await expect(manager.findSessions()).resolves.toEqual([]);
+  });
+
+  it('excludes lobbies without the project tag', async () => {
+    const { manager, client } = setup();
+    manager.init(480);
+    (client.matchmaking.getLobbies as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      makeLobby({
+        id: BigInt('555'),
+        data: { serverName: 'Ours', [PROJECT_TAG_KEY]: PROJECT_TAG },
+      }),
+      makeLobby({ id: BigInt('777'), data: { serverName: 'Stranger' } }),
+    ]);
+
+    const infos = await manager.findSessions();
+
+    expect(infos.map((info) => info.lobbyId)).toEqual(['555']);
+  });
+
+  it('filters by serverName case-insensitively', async () => {
+    const { manager, client } = setup();
+    manager.init(480);
+    (client.matchmaking.getLobbies as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      makeLobby({
+        id: BigInt('1'),
+        data: { serverName: 'Alpha Server', [PROJECT_TAG_KEY]: PROJECT_TAG },
+      }),
+      makeLobby({
+        id: BigInt('2'),
+        data: { serverName: 'Beta Server', [PROJECT_TAG_KEY]: PROJECT_TAG },
+      }),
+    ]);
+
+    const infos = await manager.findSessions({ serverName: 'alpha server' });
+
+    expect(infos.map((info) => info.lobbyId)).toEqual(['1']);
+  });
+
+  it('projectTag null disables the tag filter (debug mode)', async () => {
+    const { manager, client } = setup();
+    manager.init(480);
+    (client.matchmaking.getLobbies as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      makeLobby({ id: BigInt('777'), data: { serverName: 'Stranger' } }),
+    ]);
+
+    const infos = await manager.findSessions({ projectTag: null });
+
+    expect(infos.map((info) => info.lobbyId)).toEqual(['777']);
+  });
+
+  it('caps the result after filtering', async () => {
+    const { manager, client } = setup();
+    manager.init(480);
+    (client.matchmaking.getLobbies as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      makeLobby({ id: BigInt('1'), data: { [PROJECT_TAG_KEY]: PROJECT_TAG } }),
+      makeLobby({ id: BigInt('2'), data: { [PROJECT_TAG_KEY]: PROJECT_TAG } }),
+      makeLobby({ id: BigInt('3'), data: { [PROJECT_TAG_KEY]: PROJECT_TAG } }),
+      makeLobby({ id: BigInt('4') }),
+    ]);
+
+    const infos = await manager.findSessions({ maxResults: 2 });
+
+    expect(infos.map((info) => info.lobbyId)).toEqual(['1', '2']);
   });
 });
 
@@ -439,7 +506,7 @@ describe('joinSessionByIndex', () => {
     const { manager, client } = setup();
     manager.init(480);
     (client.matchmaking.getLobbies as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
-      makeLobby({ id: BigInt('555') }),
+      makeLobby({ id: BigInt('555'), data: { [PROJECT_TAG_KEY]: PROJECT_TAG } }),
     ]);
     await manager.findSessions();
 
