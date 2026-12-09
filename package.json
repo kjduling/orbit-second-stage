@@ -89,7 +89,7 @@
       "node_modules/steamworks.js/**/*"
     ],
     "mac": {
-      "icon": "public/header.png",
+      "icon": "public/icon.png",
       "target": [
         "dmg",
         "zip"
@@ -97,14 +97,14 @@
       "category": "public.app-category.graphics-design"
     },
     "win": {
-      "icon": "public/header.png",
+      "icon": "public/icon.png",
       "target": [
         "nsis",
         "zip"
       ]
     },
     "linux": {
-      "icon": "public/header.png",
+      "icon": "public/icon.png",
       "target": [
         "AppImage",
         "deb"
