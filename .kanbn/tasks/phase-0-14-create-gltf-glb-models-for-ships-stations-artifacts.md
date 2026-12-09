@@ -53,6 +53,9 @@ Create GLTF/GLB models for all game entities: ships, stations, artifacts, portal
 - author: Kevin J. Duling
   date: 2026-12-07T03:35:07.581Z
   Created placeholder models, prefixed with ph_
+- author: Kevin J. Duling
+  date: 2026-12-09T19:52:14.932Z
+  Marked as early placeholder pass: models use ph_ prefix and will be redone with final-quality art in Phase 13 (art polish pass). This ticket only needs to reach functional completeness.
 
 ## History
 

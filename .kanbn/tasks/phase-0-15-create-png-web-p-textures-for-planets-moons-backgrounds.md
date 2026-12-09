@@ -46,6 +46,9 @@ Create PNG/WebP textures for all planets, moons, space backgrounds, and HUD elem
 - author: Qwen
   date: 2026-12-02T07:00:00.000Z
   Split from grouped ticket phase-0-14-0-17. This is the textures-only subtask.
+- author: Kevin J. Duling
+  date: 2026-12-09T19:52:14.949Z
+  Marked as early placeholder pass: textures will be upgraded to final quality in Phase 13 (art polish pass). This ticket only needs to reach functional completeness.
 
 ## History
 

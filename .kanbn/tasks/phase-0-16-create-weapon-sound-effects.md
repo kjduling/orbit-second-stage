@@ -76,6 +76,12 @@ Create sound effects for all weapons and ship systems: laser fire, photon ray fi
 
 - [depends-on phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
 
+## Comments
+
+- author: Kevin J. Duling
+  date: 2026-12-09T19:52:14.964Z
+  Marked as early placeholder pass: SFX will be replaced with polished audio in Phase 13 (art polish pass). This ticket only needs to reach functional completeness.
+
 ## History
 
 - type: created

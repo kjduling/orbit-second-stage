@@ -43,6 +43,9 @@ Source or create Ogg/MP3 music tracks for all game audio themes. All CC0 or orig
 - author: Qwen
   date: 2026-12-02T07:00:00.000Z
   Split from grouped ticket phase-0-14-0-17. This is the music-only subtask.
+- author: Kevin J. Duling
+  date: 2026-12-09T19:52:14.979Z
+  Marked as early placeholder pass: music tracks will be replaced with final compositions in Phase 13 (art polish pass). This ticket only needs to reach functional completeness.
 
 ## History
 

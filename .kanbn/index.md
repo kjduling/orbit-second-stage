@@ -120,6 +120,10 @@ completedColumns:
 - [phase-12-10-implement-room-scale-room-scale-vr-boundary-support](tasks/phase-12-10-implement-room-scale-room-scale-vr-boundary-support.md)
 - [phase-12-11-implement-xrsession-persistence-save-restore-vr-session-state](tasks/phase-12-11-implement-xrsession-persistence-save-restore-vr-session-state.md)
 - [phase-10-11-support-dedicated-server-hosting-gslt-game-server-identity](tasks/phase-10-11-support-dedicated-server-hosting-gslt-game-server-identity.md)
+- [phase-13-1-redo-ship-station-and-artifact-models-replace-ph-placeholders](tasks/phase-13-1-redo-ship-station-and-artifact-models-replace-ph-placeholders.md)
+- [phase-13-2-upgrade-planet-moon-background-and-hud-textures-to-final-quality](tasks/phase-13-2-upgrade-planet-moon-background-and-hud-textures-to-final-quality.md)
+- [phase-13-3-replace-weapon-and-system-sound-effects-with-polished-audio](tasks/phase-13-3-replace-weapon-and-system-sound-effects-with-polished-audio.md)
+- [phase-13-4-replace-music-tracks-with-final-compositions](tasks/phase-13-4-replace-music-tracks-with-final-compositions.md)
 
 ## Ready
 
