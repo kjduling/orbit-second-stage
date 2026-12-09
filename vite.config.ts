@@ -10,11 +10,11 @@ export default defineConfig({
   // Relative so one bundle works for the GitHub Pages deploy *and* for Electron,
   // which reads dist/index.html straight off disk via file://.
   base: './',
-  server: {
-    https: !isElectronDev,
-  },
-  // mkcert stands down on its own when server.https is false.
-  plugins: [mkcert()],
+  // Vite 8 types server.https as an options object (no boolean toggle), and
+  // vite-plugin-mkcert only stands down on `https: false`. So gate the plugin
+  // itself instead: Electron dev gets no mkcert and plain HTTP, because its
+  // bundled Chromium does not reliably trust the mkcert root CA.
+  plugins: isElectronDev ? [] : [mkcert()],
   resolve: {
     // Keep workspace packages (@orbit-second-stage/engine, ...) at their
     // node_modules symlink path. Following the symlink serves their sources
