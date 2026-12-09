@@ -154,7 +154,7 @@ export class SteamManager {
   private pumpTimer: ReturnType<typeof setInterval> | null = null;
   private reprobeTimer: ReturnType<typeof setInterval> | null = null;
   private callbackHandles: Array<{ disconnect(): void }> = [];
-  private handlers = new Set<EventHandler>();
+  private readonly handlers = new Set<EventHandler>();
   private messageHandler: ((from: string, data: Uint8Array) => void) | null = null;
   private knownMembers = new Set<string>();
 
@@ -385,7 +385,7 @@ export class SteamManager {
   }
 
   /** Broadcast bytes to every other lobby member; retries up to 3 times. */
-  async sendToLobby(data: Uint8Array): Promise<boolean> {
+  sendToLobby(data: Uint8Array): boolean {
     if (!this.requireAvailable('sendToLobby')) return false;
     if (!this.lobby) {
       this.emitError('sendToLobby called without an active session');
@@ -597,7 +597,7 @@ export class SteamManager {
   }
 
   /** Leave + clear the current lobby. Returns whether cleanup succeeded. */
-  private async destroyLobby(): Promise<boolean> {
+  private destroyLobby(): boolean {
     Logger.debug('[SteamManager] destroyLobby', {
       lobbyId: this.lobby ? String(this.lobby.id) : null,
     });
@@ -653,7 +653,7 @@ export class SteamManager {
   }
 
   private emit(event: SteamEvent): void {
-    for (const handler of [...this.handlers]) {
+    for (const handler of this.handlers) {
       handler(event);
     }
   }

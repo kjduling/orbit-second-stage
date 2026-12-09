@@ -36,11 +36,11 @@ export default [
       parser: tseslint.parser,
       parserOptions: {
         projectService: {
-          // vite.config.ts is intentionally not part of any tsconfig (it
-          // trips an unrelated overload error under this Vite version),
-          // so give it a default project instead of dropping it from the
-          // lint run entirely.
-          allowDefaultProject: ['vite.config.ts'],
+          // vite.config.ts and vitest.lint-traps.config.ts are intentionally
+          // not part of any tsconfig (they trip an unrelated overload error
+          // under this Vite version), so give them a default project instead
+          // of dropping them from the lint run entirely.
+          allowDefaultProject: ['vite.config.ts', 'vitest.lint-traps.config.ts'],
         },
         tsconfigRootDir: import.meta.dirname,
       },

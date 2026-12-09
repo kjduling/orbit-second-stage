@@ -31,6 +31,7 @@
     "nuke": "npm run clean && rm -rf node_modules packages/*/node_modules package-lock.json graphify-out && npm cache clean --force",
     "test": "npm run test --workspaces --if-present && vitest",
     "test:run": "npm run test:run --workspaces --if-present && vitest run",
+    "test:lint-traps": "vitest run --config vitest.lint-traps.config.ts",
     "test:coverage": "npm run test:coverage --workspaces --if-present && vitest run --coverage",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs}\"",

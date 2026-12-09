@@ -578,7 +578,7 @@ describe('sendToLobby', () => {
     await manager.hostSession();
 
     const data = new Uint8Array([1, 2, 3]);
-    await expect(manager.sendToLobby(data)).resolves.toBe(true);
+    expect(manager.sendToLobby(data)).toBe(true);
 
     // sendP2PPacket(steamId64, SendType.Unreliable = 0, data)
     // Filter out probe packets (P2P_PROBE = [0x53, 0x4f]) — only count the real send.
@@ -604,7 +604,7 @@ describe('sendToLobby', () => {
     await manager.hostSession(); // default lobby has the single PEER member
     (client.networking.sendP2PPacket as ReturnType<typeof vi.fn>).mockReturnValue(false);
 
-    await expect(manager.sendToLobby(new Uint8Array([1]))).resolves.toBe(false);
+    expect(manager.sendToLobby(new Uint8Array([1]))).toBe(false);
 
     // Count only non-probe sends (probes are fire-and-forget and don't retry).
     const realSends = (
@@ -631,7 +631,7 @@ describe('sendToLobby', () => {
       throw new Error('network down');
     });
 
-    await expect(manager.sendToLobby(new Uint8Array([1]))).resolves.toBe(false);
+    expect(manager.sendToLobby(new Uint8Array([1]))).toBe(false);
 
     // Count only non-probe sends.
     const realSends = (
@@ -652,7 +652,7 @@ describe('sendToLobby', () => {
     const { manager, events } = setup();
     manager.init(480);
 
-    await expect(manager.sendToLobby(new Uint8Array([1]))).resolves.toBe(false);
+    expect(manager.sendToLobby(new Uint8Array([1]))).toBe(false);
 
     expect(errorMessages(events).join('\n')).toContain('without an active session');
   });
