@@ -15,6 +15,16 @@ export default defineConfig({
   },
   // mkcert stands down on its own when server.https is false.
   plugins: [mkcert()],
+  resolve: {
+    // Keep workspace packages (@orbit-second-stage/engine, ...) at their
+    // node_modules symlink path. Following the symlink serves their sources
+    // from /@fs/D:/..., so their Babylon imports resolve to /@fs/.../node_modules
+    // while the app resolves the same files to /node_modules. The browser then
+    // evaluates two copies of Babylon's module-scoped state (AbstractEngine,
+    // EngineStore, ...), and side-effect registrars patch the wrong copy. On
+    // Windows that surfaces as "LoadingScreen needs to be imported before...".
+    preserveSymlinks: true,
+  },
   build: {
     // Babylon's editor chunks (inspector, node/timeline editors) are megabytes
     // on their own and are already code-split behind dynamic imports, so a

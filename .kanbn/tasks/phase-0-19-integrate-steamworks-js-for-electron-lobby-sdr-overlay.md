@@ -1,8 +1,9 @@
 ---
-created: 2026-12-02T06:44:19.238Z
-updated: 2026-12-08T01:29:10.549Z
-assigned: Qwen
+completed: 2026-12-09T00:00:00.000Z
 progress: 1
+created: 2026-12-02T06:44:19.238Z
+updated: 2026-12-09T04:34:59.077Z
+assigned: Qwen
 tags:
   - 'phase:0'
   - 'type:feature'
@@ -140,6 +141,47 @@ Integrate steamworks.js for Electron — full Steam SDK access including lobby m
   OBSERVATION (non-blocking): B logged lobbyChatUpdate(Left) for A at 00:18:57 while A was still alive/probing — possibly Steam notification latency or shutdown-adjacent timing; with the string fix peer-left will now relay correctly regardless.
   
   REMAINING (manual, Kevin): final smoke — A sendToLobby('hello') → B should log 'inbound: message received {bytes: 5}' and emit message-received [104,101,108,108,111]; probes should now show as 'dropped probe' debug lines instead of messages. Then step 6 packaged-app launch (npm run app:dist).
+- author: Qwen
+  date: 2026-12-09T03:02:59.323Z
+  BOTH RUNTIME FIXES VERIFIED LIVE (2026-12-09, Kevin's third instrumented two-instance run):
+  
+  1. String member-state fix CONFIRMED: A logged `peer joined { steamId: ...410554 }` on lobbyChatUpdate('Entered') — first time peer-joined has ever fired. Duplicate 'Entered' callback correctly deduped by the knownMembers guard (no double event). B relayed `peer left` when A was killed ('Left' string form works too) and cleared knownMembers → probes went to [] as designed.
+  2. Size-slice fix CONFIRMED: both sides logged `inbound: dropped probe from ...` — probes are now recognized and discarded; the 65536-byte fake messages are gone.
+  
+  Observations (benign): (a) B's 'Left' notification arrived ~3.5s before A's process fully exited — Ctrl+C starts steamworks teardown before the Node event loop dies (A's re-probe timer ticked until SIGINT); our relay was correct. (b) No p2PSessionRequest this run — P2P sessions from the prior run persisted in the Steam client, so packets flowed directly without a fresh handshake. (c) B kept probing [] for ~13s after host death until app exit — relaying peer-left is SDK-level scope; game-level "host left → leave/travel" logic is a later phase concern (MOSS TravelToMainMenu analog).
+  
+  STILL UNVERIFIED: actual sendToLobby delivery — Kevin's run had no sendToLobby call (no send lines in A's tty). Final smoke pending: A sends 'hello' after B joins + peer-joined on both sides → expect `inbound: message received { bytes: 5 }` at B and message-received event [104,101,108,108,111]. Then step 6 packaged-app launch.
+- author: Qwen
+  date: 2026-12-09T03:46:20.379Z
+  🎉 PART B VERIFIED END-TO-END (2026-12-09, fourth instrumented two-instance run):
+  
+  A's tty: `sendToLobby { bytes: 5, targets: ['...410554'] }` + `attempt { delivered: true }`.
+  B's tty: `inbound: message received { from: '...972851', bytes: 5 }` — 'hello' arrived at the client, correctly sized.
+  
+  Full chain confirmed in one run: MOSS tag filter (matched:1) → join with projectTag verification → peer-joined via string 'Entered' (fix #2) → duplicate deduped → bidirectional probes dropped as probes (fix #3, size-slice) → actual P2P message delivered at correct byte count → peer-left relayed on host kill → clean teardown.
+  
+  All three bugs caught by instrumentation are now fixed and verified live:
+  1. Wrong-lobby join (lobbies[0] of unfiltered Spacewar list) → MOSS ProjectTag + serverName filter.
+  2. member_state_change delivered as string 'Entered'/'Left' not numeric → Set<string|number> accepts both.
+  3. readP2PPacket data padded to full 65536 buffer → slice by packet.size before inspect/forward.
+  
+  REMAINING: (a) optional DevTools confirmation that renderer received message-received event with data [104,101,108,108,111]; (b) step 6 packaged-app launch (npm run app:dist). Ticket can move toward Done once packaged launch is confirmed.
+- author: Qwen
+  date: 2026-12-09T04:05:42.055Z
+  🏁 PART B FULLY VERIFIED — RENDERER CONFIRMED (2026-12-09, fifth instrumented two-instance run with DevTools):
+  
+  A's DevTools: `[A] {type: 'peer-joined', steamId: '76561198199410554', personaName: ''}` — the event that was missing from every prior run now fires in the renderer, confirming the string member-state fix propagates end-to-end through IPC.
+  B's tty: `inbound: message received { from: '...972851', bytes: 5 }` — 'hello' delivered at correct size, consistent with previous run.
+  Both ttys: peer-joined/peer-left relayed, probes dropped as probes, clean teardown on disconnect.
+  
+  Complete chain verified across five runs: MOSS tag filter → join + tag verification → peer-joined (renderer) → probe hygiene → P2P message delivery (bytes:5) → peer-left relay → clean stop. Zero anomalies in final run.
+  
+  All three bugs fixed and live-verified:
+  1. Wrong-lobby join → MOSS ProjectTag + serverName filter (findSessions options).
+  2. member_state_change string vs numeric → Set<string|number> accepts both.
+  3. readP2PPacket buffer padding → slice by packet.size before inspect/forward.
+  
+  REMAINING: step 6 packaged-app launch (npm run app:dist) — final gate for the ticket. Part B is DONE.
 
 ## History
 
@@ -158,4 +200,9 @@ Integrate steamworks.js for Electron — full Steam SDK access including lobby m
   date: 2026-12-07T21:05:28.846Z
   fromProgress: 0
   toProgress: 1
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-09T04:31:51.927Z
+  fromColumn: In Progress
+  toColumn: Done
   author: Kevin J. Duling

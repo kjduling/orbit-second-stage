@@ -143,7 +143,6 @@ completedColumns:
 ## In Progress
 
 - [phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](tasks/phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
-- [phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay](tasks/phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay.md)
 
 ## Done
 
@@ -164,3 +163,4 @@ completedColumns:
 - [phase-0-12-define-game-mode-enum-mode-selector-infrastructure](tasks/phase-0-12-define-game-mode-enum-mode-selector-infrastructure.md)
 - [phase-1-1-initialize-babylon-js-scene](tasks/phase-1-1-initialize-babylon-js-scene.md)
 - [refresh-gap-analysis-dedupe-ready-column](tasks/refresh-gap-analysis-dedupe-ready-column.md)
+- [phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay](tasks/phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay.md)
