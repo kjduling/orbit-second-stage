@@ -105,7 +105,11 @@ const makeClient = (overrides: { personaName?: string } = {}): ClientHarness => 
     networking: {
       sendP2PPacket: vi.fn(() => true),
       isP2PPacketAvailable: vi.fn(() => 0),
-      readP2PPacket: vi.fn(() => ({ data: new Uint8Array(), steamId: { steamId64: PEER } })),
+      readP2PPacket: vi.fn(() => ({
+        data: new Uint8Array(),
+        size: 0,
+        steamId: { steamId64: PEER },
+      })),
       acceptP2PSession: vi.fn(),
     },
     auth: {
@@ -668,6 +672,7 @@ describe('inbound P2P pump', () => {
       .mockReturnValue(0);
     (client.networking.readP2PPacket as ReturnType<typeof vi.fn>).mockReturnValue({
       data: packetData,
+      size: packetData.length,
       steamId: { steamId64: PEER },
     });
 
@@ -722,12 +727,67 @@ describe('inbound P2P pump', () => {
       .mockReturnValue(0);
     (client.networking.readP2PPacket as ReturnType<typeof vi.fn>).mockReturnValue({
       data: new Uint8Array([0x53, 0x4f]),
+      size: 2,
       steamId: { steamId64: PEER },
     });
 
     vi.advanceTimersByTime(10);
 
     expect(received).toEqual([]);
+  });
+
+  it('drops probes padded to the full read buffer (size-bounded)', () => {
+    vi.useFakeTimers();
+    const { manager, client } = setup();
+    manager.init(480);
+    const received: Uint8Array[] = [];
+    manager.onMessage((_from, data) => received.push(data));
+
+    // Real steamworks.js behavior: `data` is the full 65536-byte read buffer
+    // and `size` carries the actual packet length. A probe padded to the whole
+    // buffer must still be recognized and dropped (live logs 2026-12-09 showed
+    // probes surfacing as 65536-byte "messages" because of this).
+    const padded = new Uint8Array(65536);
+    padded[0] = 0x53;
+    padded[1] = 0x4f;
+    (client.networking.isP2PPacketAvailable as ReturnType<typeof vi.fn>)
+      .mockReturnValueOnce(1)
+      .mockReturnValue(0);
+    (client.networking.readP2PPacket as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: padded,
+      size: 2,
+      steamId: { steamId64: PEER },
+    });
+
+    vi.advanceTimersByTime(10);
+
+    expect(received).toEqual([]);
+  });
+
+  it('delivers real messages sliced to the packet size', () => {
+    vi.useFakeTimers();
+    const { manager, client } = setup();
+    manager.init(480);
+    const received: Uint8Array[] = [];
+    manager.onMessage((_from, data) => received.push(data));
+
+    // 'hi' inside a full-size buffer: the handler must see 2 bytes, not 65536.
+    const padded = new Uint8Array(65536);
+    padded[0] = 0x68;
+    padded[1] = 0x69;
+    (client.networking.isP2PPacketAvailable as ReturnType<typeof vi.fn>)
+      .mockReturnValueOnce(1)
+      .mockReturnValue(0);
+    (client.networking.readP2PPacket as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: padded,
+      size: 2,
+      steamId: { steamId64: PEER },
+    });
+
+    vi.advanceTimersByTime(10);
+
+    expect(received).toHaveLength(1);
+    expect(Array.from(received[0])).toEqual([0x68, 0x69]);
   });
 });
 
@@ -753,6 +813,34 @@ describe('steam callbacks', () => {
       lobby: BigInt('900'),
       user_changed: PEER,
       member_state_change: 1,
+    });
+    expect(events).toContainEqual({ type: 'peer-left', steamId: PEER.toString() });
+  });
+
+  it('accepts string member-state names as delivered by the napi boundary', async () => {
+    vi.useFakeTimers();
+    const { manager, fire, events } = setup();
+    manager.init(480);
+    await manager.hostSession();
+
+    // Live steamworks.js delivers ChatMemberStateChange as the enum's string
+    // name, not a number (confirmed by two-instance logs 2026-12-09: the
+    // numeric-only comparison silently dropped every membership change).
+    fire(CB_LOBBY_CHAT_UPDATE, {
+      lobby: BigInt('900'),
+      user_changed: PEER,
+      member_state_change: 'Entered',
+    });
+    expect(events).toContainEqual({
+      type: 'peer-joined',
+      steamId: PEER.toString(),
+      personaName: '',
+    });
+
+    fire(CB_LOBBY_CHAT_UPDATE, {
+      lobby: BigInt('900'),
+      user_changed: PEER,
+      member_state_change: 'Left',
     });
     expect(events).toContainEqual({ type: 'peer-left', steamId: PEER.toString() });
   });

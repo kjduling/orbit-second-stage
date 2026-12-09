@@ -52,9 +52,15 @@ const KEY_SERVER_NAME = 'serverName';
 const KEY_OWNER = 'owner';
 const KEY_IS_PRIVATE = 'isPrivate';
 
-/** steamworks.js ChatMemberStateChange.Entered / .Left. */
-const MEMBER_STATE_ENTERED = 0;
-const MEMBER_STATE_LEFT = 1;
+/**
+ * steamworks.js callbacks.d.ts declares ChatMemberStateChange as a numeric
+ * const enum (Entered=0, Left=1), but the napi boundary delivers the enum's
+ * STRING NAME at runtime ('Entered'/'Left' — confirmed by live two-instance
+ * logs 2026-12-09). Accept both forms so peer-joined/peer-left fire against
+ * whichever representation the binding actually sends.
+ */
+const MEMBER_STATE_ENTERED: ReadonlySet<string | number> = new Set(['Entered', 0]);
+const MEMBER_STATE_LEFT: ReadonlySet<string | number> = new Set(['Left', 1]);
 
 /**
  * steamworks.js callback.SteamCallback enum values (client.d.ts). The napi
@@ -79,7 +85,9 @@ export interface SteamClientLike {
   networking: {
     sendP2PPacket(steamId64: bigint, sendType: number, data: Uint8Array): boolean;
     isP2PPacketAvailable(): number;
-    readP2PPacket(size: number): { data: Uint8Array; steamId: { steamId64: bigint } };
+    /** steamworks.js fills `data` with the full requested buffer; `size` is
+     *  the actual packet length (see pumpInboundMessages). */
+    readP2PPacket(size: number): { data: Uint8Array; size: number; steamId: { steamId64: bigint } };
     acceptP2PSession(steamId64: bigint): void;
   };
   auth: {
@@ -520,20 +528,19 @@ export class SteamManager {
       while (this.client.networking.isP2PPacketAvailable() > 0) {
         const packet = this.client.networking.readP2PPacket(65536);
         const from = packet.steamId.steamId64.toString();
+        // steamworks.js fills `data` with the full requested buffer and reports
+        // the real length in `size`. Slice before inspecting or forwarding —
+        // otherwise probe detection (length === 2) never matches and every
+        // packet looks like 65536 bytes (live logs 2026-12-09).
+        const data = packet.data.subarray(0, packet.size);
         // Drop session-open probes silently — they exist only to trigger the
         // p2PSessionRequest → accept exchange, not to carry game data.
-        if (
-          packet.data.length === P2P_PROBE.length &&
-          packet.data.every((byte, i) => byte === P2P_PROBE[i])
-        ) {
+        if (data.length === P2P_PROBE.length && data.every((byte, i) => byte === P2P_PROBE[i])) {
           Logger.debug('[SteamManager] inbound: dropped probe from', from);
           continue;
         }
-        Logger.info('[SteamManager] inbound: message received', {
-          from,
-          bytes: packet.data.length,
-        });
-        this.messageHandler?.(from, packet.data);
+        Logger.info('[SteamManager] inbound: message received', { from, bytes: data.length });
+        this.messageHandler?.(from, data);
       }
     } catch {
       // Transient read failures are ignored; the next pump tick retries.
@@ -545,7 +552,7 @@ export class SteamManager {
     this.callbackHandles.push(
       client.callback.register(
         CALLBACK_LOBBY_CHAT_UPDATE,
-        (value: { lobby: bigint; user_changed: bigint; member_state_change: number }) => {
+        (value: { lobby: bigint; user_changed: bigint; member_state_change: string | number }) => {
           // Log the raw callback payload: if `lobby` arrives as anything other
           // than the bigint we compare against, the guard below silently drops
           // every membership change and peer-joined never fires.
@@ -561,14 +568,14 @@ export class SteamManager {
             return;
           }
           const id = value.user_changed.toString();
-          if (value.member_state_change === MEMBER_STATE_ENTERED && !this.knownMembers.has(id)) {
+          if (MEMBER_STATE_ENTERED.has(value.member_state_change) && !this.knownMembers.has(id)) {
             this.knownMembers.add(id);
             Logger.info('[SteamManager] peer joined', { steamId: id });
             this.emit({ type: 'peer-joined', steamId: id, personaName: '' });
             // New member: probe them so a P2P session exists before they send.
             this.probeP2PSessions();
           } else if (
-            value.member_state_change === MEMBER_STATE_LEFT &&
+            MEMBER_STATE_LEFT.has(value.member_state_change) &&
             this.knownMembers.delete(id)
           ) {
             Logger.info('[SteamManager] peer left', { steamId: id });

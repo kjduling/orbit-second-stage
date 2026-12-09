@@ -127,6 +127,19 @@ Integrate steamworks.js for Electron — full Steam SDK access including lobby m
   NOTE (renderer, unrelated to Steam): Kevin saw a new "LoadingScreen needs to be imported before..." init error in B's renderer. Likely cause: two concurrent app-dev runs each start a Vite server against the same root and share node_modules/.vite dep-optimizer cache → race can serve a bundle missing side-effect imports. Not caused by this change (renderer untouched). If it reproduces with a single instance, investigate deeper; candidate fix is a per-PID vite cacheDir in app-dev.mjs.
   
   REMAINING (manual, Kevin): re-run Part B with findSessions({ serverName }) — expect matched:1, tag-verified join, peer-joined on both sides, and message-received at B. Then step 6 packaged-app launch.
+- author: Qwen
+  date: 2026-12-09T01:52:49.966Z
+  MILESTONE (2026-12-09): MOSS-pattern fix VERIFIED LIVE. Kevin's instrumented two-instance run: B's findSessions({serverName:'smoke'}) → fetched 50, matched 1 (A's lobby ...295205, tag verified 'orbit-second-stage'), join succeeded with A in rawMembers; A received lobbyChatUpdate(Entered) + p2PSessionRequest → accepted — P2P session established bidirectionally. Discovery/join path is now correct end-to-end.
+  
+  Two more runtime bugs caught by the instrumentation and FIXED this pass:
+  1. member_state_change arrives as the STRING enum name ('Entered'/'Left') at the napi boundary, despite callbacks.d.ts declaring a numeric const enum (Entered=0/Left=1). The numeric-only comparison silently dropped every membership change → peer-joined/peer-left never fired (the original symptom, present since day one). Fix: MEMBER_STATE_ENTERED/LEFT are now ReadonlySet<string|number> accepting both forms; handler param widened to string|number.
+  2. readP2PPacket(65536) fills `data` with the FULL requested buffer; actual length is in `packet.size`. Probe detection (data.length===2) never matched → probes were delivered as 65536-byte 'messages' every re-probe tick (visible on both sides), and real messages would have arrived 64KB-padded. Fix: pump slices data.subarray(0, packet.size) before inspect/forward; SteamClientLike.readP2PPacket type now includes size.
+  
+  Tests: +3 (padded-buffer probe drop, sliced delivery, string member-state names); existing numeric-form tests kept as compat coverage. Gates: tsc clean, eslint 0 errors, 122/122 vitest, esbuild bundle builds.
+  
+  OBSERVATION (non-blocking): B logged lobbyChatUpdate(Left) for A at 00:18:57 while A was still alive/probing — possibly Steam notification latency or shutdown-adjacent timing; with the string fix peer-left will now relay correctly regardless.
+  
+  REMAINING (manual, Kevin): final smoke — A sendToLobby('hello') → B should log 'inbound: message received {bytes: 5}' and emit message-received [104,101,108,108,111]; probes should now show as 'dropped probe' debug lines instead of messages. Then step 6 packaged-app launch (npm run app:dist).
 
 ## History
 
