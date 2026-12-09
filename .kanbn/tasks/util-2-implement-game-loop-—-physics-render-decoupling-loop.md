@@ -1,12 +1,12 @@
 ---
+progress: 0
 tags:
   - 'phase:4'
   - 'type:feature'
   - 'priority:high'
   - 'area:time'
-progress: 0
 created: 2026-12-02T05:47:24.401Z
-updated: 2026-12-02T06:23:14.613Z
+updated: 2026-12-09T19:02:27.908Z
 ---
 
 # UTIL-2: Implement GameLoop — physics/render decoupling loop
@@ -57,4 +57,9 @@ class GameLoop {
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-09T19:02:27.847Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling

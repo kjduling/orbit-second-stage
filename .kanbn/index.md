@@ -9,10 +9,7 @@ completedColumns:
 
 ## Backlog
 
-- [phase-1-2-implement-starfield-65-k-stars-two-density-levels](tasks/phase-1-2-implement-starfield-65-k-stars-two-density-levels.md)
-- [phase-1-3-create-sun-mesh-glowing-sphere-light-source](tasks/phase-1-3-create-sun-mesh-glowing-sphere-light-source.md)
 - [phase-1-4-load-and-render-original-ship-model-gltf-glb](tasks/phase-1-4-load-and-render-original-ship-model-gltf-glb.md)
-- [phase-1-5-implement-input-manager-keyboard-joystick-abstraction](tasks/phase-1-5-implement-input-manager-keyboard-joystick-abstraction.md)
 - [phase-2-1-implement-flight-model-base-interface-newtonian-impl](tasks/phase-2-1-implement-flight-model-base-interface-newtonian-impl.md)
 - [phase-2-2-implement-arcade-flight-model](tasks/phase-2-2-implement-arcade-flight-model.md)
 - [phase-2-3-implement-ship-state-machine-with-shields-death-timer](tasks/phase-2-3-implement-ship-state-machine-with-shields-death-timer.md)
@@ -39,12 +36,9 @@ completedColumns:
 - [phase-3-7-implement-planet-hiding-mechanic-toggle-visibility](tasks/phase-3-7-implement-planet-hiding-mechanic-toggle-visibility.md)
 - [phase-4-2-implement-brace-delimited-block-parser-cursor-planet-etc](tasks/phase-4-2-implement-brace-delimited-block-parser-cursor-planet-etc.md)
 - [phase-4-3-implement-full-mission-file-parser-all-block-types](tasks/phase-4-3-implement-full-mission-file-parser-all-block-types.md)
-- [phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen](tasks/phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen.md)
 - [phase-1-7-early-inline-web-xr-session-—-test-xr-in-browser-without-headset](tasks/phase-1-7-early-inline-web-xr-session-—-test-xr-in-browser-without-headset.md)
-- [ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration](tasks/ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration.md)
 - [ecs-3-implement-world-—-entity-component-storage-query-api](tasks/ecs-3-implement-world-—-entity-component-storage-query-api.md)
 - [ecs-4-implement-query-—-filter-based-entity-queries-by-components-by-none](tasks/ecs-4-implement-query-—-filter-based-entity-queries-by-components-by-none.md)
-- [util-2-implement-game-loop-—-physics-render-decoupling-loop](tasks/util-2-implement-game-loop-—-physics-render-decoupling-loop.md)
 - [util-4-implement-event-bus-—-named-event-collection](tasks/util-4-implement-event-bus-—-named-event-collection.md)
 - [int-1-update-barrel-exports-rewrite-orbit-index-ts-remove-old-timer-logger](tasks/int-1-update-barrel-exports-rewrite-orbit-index-ts-remove-old-timer-logger.md)
 - [int-2-full-test-suite-across-all-workspaces-—-verify-game-compiles-and-runs](tasks/int-2-full-test-suite-across-all-workspaces-—-verify-game-compiles-and-runs.md)
@@ -139,6 +133,12 @@ completedColumns:
 - [util-3-implement-signal-—-single-typed-event-channel](tasks/util-3-implement-signal-—-single-typed-event-channel.md)
 - [util-5-implement-rng-—-seeded-prng-with-fork](tasks/util-5-implement-rng-—-seeded-prng-with-fork.md)
 - [ecs-1-implement-entity-pool-—-numeric-id-allocator-with-recycling](tasks/ecs-1-implement-entity-pool-—-numeric-id-allocator-with-recycling.md)
+- [phase-1-2-implement-starfield-65-k-stars-two-density-levels](tasks/phase-1-2-implement-starfield-65-k-stars-two-density-levels.md)
+- [phase-1-3-create-sun-mesh-glowing-sphere-light-source](tasks/phase-1-3-create-sun-mesh-glowing-sphere-light-source.md)
+- [phase-1-5-implement-input-manager-keyboard-joystick-abstraction](tasks/phase-1-5-implement-input-manager-keyboard-joystick-abstraction.md)
+- [phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen](tasks/phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen.md)
+- [ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration](tasks/ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration.md)
+- [util-2-implement-game-loop-—-physics-render-decoupling-loop](tasks/util-2-implement-game-loop-—-physics-render-decoupling-loop.md)
 
 ## In Progress
 

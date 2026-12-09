@@ -1,13 +1,13 @@
 ---
+progress: 0
 tags:
   - 'type:feature'
   - 'phase:1'
   - 'area:input'
   - 'priority:critical'
 assigned: Qwen
-progress: 0
 created: 2026-11-24T03:31:22.654Z
-updated: 2026-12-02T00:49:48.926Z
+updated: 2026-12-09T19:00:56.764Z
 ---
 
 # Phase 1.5: Implement InputManager (keyboard + joystick abstraction)
@@ -85,4 +85,9 @@ Implement an input abstraction layer that normalizes keyboard and joystick input
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-09T19:00:56.703Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling

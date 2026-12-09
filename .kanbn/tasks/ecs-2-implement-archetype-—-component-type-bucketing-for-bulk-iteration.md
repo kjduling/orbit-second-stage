@@ -1,12 +1,12 @@
 ---
+progress: 0
 tags:
   - 'phase:3'
   - 'type:feature'
   - 'priority:high'
   - 'area:ecs'
-progress: 0
 created: 2026-12-02T05:45:19.347Z
-updated: 2026-12-02T06:22:46.063Z
+updated: 2026-12-09T19:01:58.176Z
 ---
 
 # ECS-2: Implement Archetype — component-type bucketing for bulk iteration
@@ -63,4 +63,9 @@ class ArchetypeManager {
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-09T19:01:58.104Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling

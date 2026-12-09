@@ -1,13 +1,13 @@
 ---
+progress: 0
 tags:
   - 'type:feature'
   - 'phase:1'
   - 'area:scene'
   - 'priority:high'
 assigned: Qwen
-progress: 0
 created: 2026-11-24T03:29:16.075Z
-updated: 2026-11-24T04:56:44.457Z
+updated: 2026-12-09T19:00:30.730Z
 ---
 
 # Phase 1.3: Create Sun mesh (glowing sphere, light source)
@@ -68,4 +68,9 @@ Create a glowing sun sphere at the origin of the solar system. The sun serves as
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-09T19:00:30.663Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling
