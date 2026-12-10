@@ -27,6 +27,7 @@
 - ALWAYS check available skills (graphify, unity-cli, voicebox) BEFORE executing commands
 - When users ask to "perform tasks" or reference tools, invoke the matching skill first via /skill tool
 - Only call MCP tools directly after confirming they match an available skill
+- Never run the same command more than three times with the same result. If a command returns no new information, stop and report.
 
 ## Task Management
 

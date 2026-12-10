@@ -14,6 +14,9 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  # actions:write lets the re-run cleanup step delete stale artifacts from
+  # a previous attempt of the same workflow run.
+  actions: write
 
 # Allow one concurrent deployment
 concurrency:
@@ -41,6 +44,19 @@ jobs:
         run: npm run build
       - name: Setup Pages
         uses: actions/configure-pages@v4
+      # Re-running a failed job re-uploads the artifact, and deploy-pages then
+      # finds multiple artifacts named "github-pages" in the run and aborts.
+      # Delete any stale ones from a previous attempt first.
+      - name: Remove stale github-pages artifacts (re-run safety)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            --jq '.artifacts[] | select(.name == "github-pages") | .id' |
+          while read -r artifact_id; do
+            echo "Deleting stale artifact $artifact_id"
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$artifact_id"
+          done
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
