@@ -62,6 +62,26 @@ jobs:
         with:
           # Upload dist folder
           path: "./dist"
+      # deploy-pages@v4 queries the run's artifact list immediately after upload
+      # and gives up if it finds nothing — but the Actions artifact index can lag
+      # a few seconds behind, causing "No artifacts named github-pages were
+      # found". Poll until the API actually lists our artifact before deploying.
+      - name: Wait for artifact to be visible in the Actions API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            count=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+              --jq '[.artifacts[] | select(.name == "github-pages")] | length')
+            if [ "$count" -ge 1 ]; then
+              echo "Artifact visible after $((i * 5))s ($count found)"
+              exit 0
+            fi
+            echo "Waiting for github-pages artifact to appear in the API... attempt $i/24"
+            sleep 5
+          done
+          echo "::error::github-pages artifact never became visible in the Actions API"
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
