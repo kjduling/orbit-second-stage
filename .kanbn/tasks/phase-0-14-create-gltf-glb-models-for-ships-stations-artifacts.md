@@ -1,6 +1,6 @@
 ---
 created: 2026-12-02T06:41:48.097Z
-updated: 2026-12-07T03:35:59.398Z
+updated: 2026-12-10T19:10:00.651Z
 assigned: Kevin
 progress: 0.8
 tags:
@@ -9,6 +9,7 @@ tags:
   - 'priority:high'
   - 'area:assets'
 started: 2026-12-07T03:35:59.398Z
+completed: 2026-12-10T19:10:00.651Z
 ---
 
 # Phase 0.14: Create GLTF/GLB models for ships, stations, artifacts
@@ -39,7 +40,7 @@ Create GLTF/GLB models for all game entities: ships, stations, artifacts, portal
 - [x] Create station1-4 models
 - [x] Create bases, platforms, solar arrays, comm arrays
 - [x] Create artifacts, portals, ejection modules
-- [ ] Create destroyed ship variants
+- [x] Create destroyed ship variants
 
 ## Relations
 
@@ -74,4 +75,9 @@ Create GLTF/GLB models for all game entities: ships, stations, artifacts, portal
   date: 2026-12-07T03:35:59.398Z
   fromColumn: Ready
   toColumn: In Progress
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-10T19:10:00.651Z
+  fromColumn: In Progress
+  toColumn: Done
   author: Kevin J. Duling

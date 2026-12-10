@@ -124,10 +124,10 @@ completedColumns:
 - [phase-13-2-upgrade-planet-moon-background-and-hud-textures-to-final-quality](tasks/phase-13-2-upgrade-planet-moon-background-and-hud-textures-to-final-quality.md)
 - [phase-13-3-replace-weapon-and-system-sound-effects-with-polished-audio](tasks/phase-13-3-replace-weapon-and-system-sound-effects-with-polished-audio.md)
 - [phase-13-4-replace-music-tracks-with-final-compositions](tasks/phase-13-4-replace-music-tracks-with-final-compositions.md)
+- [add-credits-screen-to-game-menu](tasks/add-credits-screen-to-game-menu.md)
 
 ## Ready
 
-- [phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds](tasks/phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds.md)
 - [phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat](tasks/phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat.md)
 - [phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket](tasks/phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket.md)
 - [phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients](tasks/phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients.md)
@@ -146,7 +146,7 @@ completedColumns:
 
 ## In Progress
 
-- [phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](tasks/phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
+- [phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds](tasks/phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds.md)
 
 ## Done
 
@@ -168,3 +168,4 @@ completedColumns:
 - [phase-1-1-initialize-babylon-js-scene](tasks/phase-1-1-initialize-babylon-js-scene.md)
 - [refresh-gap-analysis-dedupe-ready-column](tasks/refresh-gap-analysis-dedupe-ready-column.md)
 - [phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay](tasks/phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay.md)
+- [phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](tasks/phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
