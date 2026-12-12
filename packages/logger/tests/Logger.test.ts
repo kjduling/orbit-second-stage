@@ -68,7 +68,7 @@ describe('Logger', () => {
       Logger.setTimestampFormat(LogTimestampFormat.OFF);
 
       Logger.debug('test debug');
-      expect(consoleDebugSpy).toHaveBeenCalledWith(expect.stringContaining('test debug'));
+      expect(consoleDebugSpy).toHaveBeenCalledWith('[]', expect.stringContaining('test debug'));
     });
 
     it('should filter messages below the current log level', () => {
@@ -81,10 +81,16 @@ describe('Logger', () => {
       Logger.error('error message');
 
       // DEBUG and INFO should be filtered out at WARN level
-      expect(consoleDebugSpy).not.toHaveBeenCalledWith(expect.stringContaining('debug message'));
-      expect(consoleInfoSpy).not.toHaveBeenCalledWith(expect.stringContaining('info message'));
-      expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('warn message'));
-      expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('error message'));
+      expect(consoleDebugSpy).not.toHaveBeenCalledWith(
+        '[]',
+        expect.stringContaining('debug message'),
+      );
+      expect(consoleInfoSpy).not.toHaveBeenCalledWith(
+        '[]',
+        expect.stringContaining('info message'),
+      );
+      expect(consoleWarnSpy).toHaveBeenCalledWith('[]', expect.stringContaining('warn message'));
+      expect(consoleErrorSpy).toHaveBeenCalledWith('[]', expect.stringContaining('error message'));
     });
 
     it('should log nothing when level is NONE', () => {
@@ -114,10 +120,10 @@ describe('Logger', () => {
       Logger.error('error');
 
       // DEBUG uses console.debug and INFO uses console.info
-      expect(consoleDebugSpy).toHaveBeenCalledWith(expect.stringContaining('debug'));
-      expect(consoleInfoSpy).toHaveBeenCalledWith(expect.stringContaining('info'));
-      expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('warn'));
-      expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('error'));
+      expect(consoleDebugSpy).toHaveBeenCalledWith('[]', expect.stringContaining('debug'));
+      expect(consoleInfoSpy).toHaveBeenCalledWith('[]', expect.stringContaining('info'));
+      expect(consoleWarnSpy).toHaveBeenCalledWith('[]', expect.stringContaining('warn'));
+      expect(consoleErrorSpy).toHaveBeenCalledWith('[]', expect.stringContaining('error'));
     });
 
     it('should log WARN, ERROR when level is WARN', () => {
@@ -131,8 +137,8 @@ describe('Logger', () => {
 
       expect(consoleDebugSpy).not.toHaveBeenCalled();
       expect(consoleInfoSpy).not.toHaveBeenCalled();
-      expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('warn'));
-      expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('error'));
+      expect(consoleWarnSpy).toHaveBeenCalledWith('[]', expect.stringContaining('warn'));
+      expect(consoleErrorSpy).toHaveBeenCalledWith('[]', expect.stringContaining('error'));
     });
 
     it('should log ERROR when level is ERROR', () => {
@@ -147,7 +153,7 @@ describe('Logger', () => {
       expect(consoleDebugSpy).not.toHaveBeenCalled();
       expect(consoleInfoSpy).not.toHaveBeenCalled();
       expect(consoleWarnSpy).not.toHaveBeenCalled();
-      expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('error'));
+      expect(consoleErrorSpy).toHaveBeenCalledWith('[]', expect.stringContaining('error'));
     });
 
     it('should ignore an invalid log level and keep the last valid one', () => {
@@ -166,7 +172,7 @@ describe('Logger', () => {
       // ERROR is still in force: WARN suppressed, ERROR emitted. A
       // fall-through would have emitted both.
       expect(consoleWarnSpy).not.toHaveBeenCalled();
-      expect(consoleErrorSpy).toHaveBeenCalledWith('[] still logged');
+      expect(consoleErrorSpy).toHaveBeenCalledWith('[]', 'still logged');
     });
   });
 
@@ -190,7 +196,8 @@ describe('Logger', () => {
 
       // ISO format includes 'T' and 'Z' or timezone offset
       expect(consoleInfoSpy).toHaveBeenCalledWith(
-        expect.stringMatching(/^\[.*T.*\] test message$/),
+        expect.stringMatching(/^\[.*T.*\]$/),
+        'test message',
       );
     });
 
@@ -201,7 +208,10 @@ describe('Logger', () => {
       Logger.info('test message');
 
       // Local format is non-empty, so it is distinguishable from OFF.
-      expect(consoleInfoSpy).toHaveBeenCalledWith(expect.stringMatching(/^\[.+\] test message$/));
+      expect(consoleInfoSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/^\[.+\]$/),
+        'test message',
+      );
     });
 
     it('should show empty brackets when format is OFF', () => {
@@ -211,7 +221,7 @@ describe('Logger', () => {
       Logger.info('test message');
 
       // OFF still wraps empty string in brackets
-      expect(consoleInfoSpy).toHaveBeenCalledWith('[] test message');
+      expect(consoleInfoSpy).toHaveBeenCalledWith('[]', 'test message');
     });
 
     it('should ignore an invalid timestamp format and keep the last valid one', () => {
@@ -225,7 +235,7 @@ describe('Logger', () => {
       Logger.info('not reformatted');
 
       // Still OFF: an empty `[]` prefix, not an ISO or local timestamp.
-      expect(consoleInfoSpy).toHaveBeenCalledWith('[] not reformatted');
+      expect(consoleInfoSpy).toHaveBeenCalledWith('[]', 'not reformatted');
     });
   });
 
@@ -239,7 +249,7 @@ describe('Logger', () => {
       it('should log info message with optional params using console.log', () => {
         Logger.info('info message', { key: 'value' }, 123);
 
-        expect(consoleInfoSpy).toHaveBeenCalledWith('[] info message', { key: 'value' }, 123);
+        expect(consoleInfoSpy).toHaveBeenCalledWith('[]', 'info message', { key: 'value' }, 123);
       });
 
       it('should handle null and undefined messages', () => {
@@ -247,8 +257,8 @@ describe('Logger', () => {
         Logger.info(undefined as any);
 
         expect(consoleInfoSpy).toHaveBeenCalledTimes(2);
-        expect(consoleInfoSpy).toHaveBeenCalledWith('[] null');
-        expect(consoleInfoSpy).toHaveBeenCalledWith('[] undefined');
+        expect(consoleInfoSpy).toHaveBeenCalledWith('[]', null);
+        expect(consoleInfoSpy).toHaveBeenCalledWith('[]', undefined);
       });
     });
 
@@ -256,7 +266,7 @@ describe('Logger', () => {
       it('should log debug message with optional params using console.log', () => {
         Logger.debug('debug message', { data: 'test' });
 
-        expect(consoleDebugSpy).toHaveBeenCalledWith('[] debug message', { data: 'test' });
+        expect(consoleDebugSpy).toHaveBeenCalledWith('[]', 'debug message', { data: 'test' });
       });
 
       it('should handle null and undefined data', () => {
@@ -271,7 +281,7 @@ describe('Logger', () => {
       it('should log warn message with optional params using console.warn', () => {
         Logger.warn('warning message');
 
-        expect(consoleWarnSpy).toHaveBeenCalledWith('[] warning message');
+        expect(consoleWarnSpy).toHaveBeenCalledWith('[]', 'warning message');
       });
 
       it('should handle null and undefined messages', () => {
@@ -286,7 +296,7 @@ describe('Logger', () => {
       it('should log error message with optional params using console.error', () => {
         Logger.error('error message', new Error('test error'));
 
-        expect(consoleErrorSpy).toHaveBeenCalledWith('[] error message', expect.any(Error));
+        expect(consoleErrorSpy).toHaveBeenCalledWith('[]', 'error message', expect.any(Error));
       });
 
       it('should handle null and undefined error objects', () => {
@@ -300,7 +310,7 @@ describe('Logger', () => {
         Logger.setLogLevel(LogLevel.ERROR);
         Logger.error('error message');
 
-        expect(consoleErrorSpy).toHaveBeenCalledWith('[] error message');
+        expect(consoleErrorSpy).toHaveBeenCalledWith('[]', 'error message');
       });
     });
 
@@ -309,7 +319,7 @@ describe('Logger', () => {
         Logger.setLogLevel(LogLevel.TRACE);
         Logger.trace('trace message');
 
-        expect(consoleTraceSpy).toHaveBeenCalledWith('[] trace message');
+        expect(consoleTraceSpy).toHaveBeenCalledWith('[]', 'trace message');
       });
 
       it('should not log trace at ERROR level', () => {
@@ -364,8 +374,8 @@ describe('Logger', () => {
       Logger.error('error');
       Logger.clear();
 
-      expect(consoleWarnSpy).toHaveBeenCalledWith('[] warning');
-      expect(consoleErrorSpy).toHaveBeenCalledWith('[] error');
+      expect(consoleWarnSpy).toHaveBeenCalledWith('[]', 'warning');
+      expect(consoleErrorSpy).toHaveBeenCalledWith('[]', 'error');
       expect(consoleClearSpy).toHaveBeenCalled();
     });
 
@@ -379,7 +389,7 @@ describe('Logger', () => {
 
       Logger.setProduction(false);
       Logger.debug('emitted');
-      expect(consoleDebugSpy).toHaveBeenCalledWith('[] emitted');
+      expect(consoleDebugSpy).toHaveBeenCalledWith('[]', 'emitted');
     });
   });
 
@@ -607,11 +617,11 @@ describe('Logger', () => {
       Logger.error('error');
       Logger.trace('trace');
 
-      expect(consoleDebugSpy).toHaveBeenCalledWith('[] debug');
-      expect(consoleInfoSpy).toHaveBeenCalledWith('[] info');
-      expect(consoleWarnSpy).toHaveBeenCalledWith('[] warn');
-      expect(consoleErrorSpy).toHaveBeenCalledWith('[] error');
-      expect(consoleTraceSpy).toHaveBeenCalledWith('[] trace');
+      expect(consoleDebugSpy).toHaveBeenCalledWith('[]', 'debug');
+      expect(consoleInfoSpy).toHaveBeenCalledWith('[]', 'info');
+      expect(consoleWarnSpy).toHaveBeenCalledWith('[]', 'warn');
+      expect(consoleErrorSpy).toHaveBeenCalledWith('[]', 'error');
+      expect(consoleTraceSpy).toHaveBeenCalledWith('[]', 'trace');
     });
 
     it('should log DEBUG, INFO, WARN, ERROR at DEBUG level', () => {
