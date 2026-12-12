@@ -1,0 +1,65 @@
+{
+  "name": "Mars Resistance",
+  "briefing": [
+    "Mars Resistance",
+    "",
+    "The enemy is launching a counterattack to retake Mars.",
+    "Hold the line and repel all invading forces."
+  ],
+  "cursor": { "name": "Mars" },
+  "playerStart": {
+    "position": [-26000, 800, 31000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "InvadingFleet1",
+      "model": "fighter.glb",
+      "score": 400,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 200,
+      "speed": 110,
+      "turnRate": 4.0
+    },
+    {
+      "name": "InvadingFleet2",
+      "model": "fighter.glb",
+      "score": 400,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 200,
+      "speed": 105,
+      "turnRate": 3.8
+    },
+    {
+      "name": "InvadingCapital",
+      "model": "capital.glb",
+      "score": 2500,
+      "strategy": "Hunt2",
+      "friendly": false,
+      "maxShields": 5000,
+      "speed": 65,
+      "turnRate": 1.3,
+      "weaponIndex": 3,
+      "hidden": true
+    }
+  ],
+  "events": [
+    {
+      "name": "ResistanceStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Enemy counterattack detected. Repel the invasion!"
+    },
+    {
+      "name": "CapitalRevealed",
+      "trigger": "Score",
+      "triggerValue": 800,
+      "action": "Unhide",
+      "actionValue": "InvadingCapital"
+    }
+  ],
+  "verbose": true
+}

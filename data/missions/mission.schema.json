@@ -1,0 +1,242 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Orbit Mission File",
+  "description": "Schema for Orbit: Second Stage mission files (JSON format replacing legacy .msn)",
+  "type": "object",
+  "required": ["name", "briefing", "playerStart", "targets"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Mission display name",
+      "minLength": 1
+    },
+    "briefing": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Briefing text lines displayed to player",
+      "minItems": 1
+    },
+    "playerStart": {
+      "type": "object",
+      "required": ["position", "model", "name"],
+      "properties": {
+        "position": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Player start position [x, y, z] in Y-up coordinates"
+        },
+        "model": {
+          "type": "string",
+          "description": "Player ship model file (GLTF/GLB)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Player ship name"
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/target" },
+      "description": "Target objects (ships, stations, planets) in the mission"
+    },
+    "waypoints": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "number" },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "description": "Waypoint positions [x, y, z] for navigation"
+    },
+    "events": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/event" },
+      "description": "Mission events (triggers and actions)"
+    },
+    "cursor": {
+      "$ref": "#/definitions/cursor",
+      "description": "Reference point for object/player positioning"
+    },
+    "planetMods": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/planetMod" },
+      "description": "Planet property modifications"
+    },
+    "includes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Other mission files to include (resolved before parsing)"
+    },
+    "verbose": {
+      "type": "boolean",
+      "default": false,
+      "description": "Enable verbose mission loading logs"
+    }
+  },
+  "definitions": {
+    "target": {
+      "type": "object",
+      "required": ["name", "model", "score", "strategy", "friendly"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique identifier for targeting/events"
+        },
+        "model": {
+          "type": "string",
+          "description": "Model file (GLTF/GLB) from models/ directory"
+        },
+        "score": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Points awarded on destruction"
+        },
+        "strategy": {
+          "type": "string",
+          "enum": ["Sit1", "Sit2", "Sit3", "Sit4", "Hunt1", "Hunt2", "Hunt3", "Hunt4", "DoNothing"],
+          "description": "AI behavior strategy"
+        },
+        "friendly": {
+          "type": "boolean",
+          "description": "True = allied, False = enemy"
+        },
+        "hidden": {
+          "type": "boolean",
+          "default": false,
+          "description": "Initially hidden from view"
+        },
+        "weaponIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Weapon index (defaults to spare/enemy weapons)"
+        },
+        "maxShields": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Maximum shield capacity"
+        },
+        "shieldRegen": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Shield regeneration rate"
+        },
+        "turnRate": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Rotation speed multiplier"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Maximum forward velocity"
+        },
+        "invisible": {
+          "type": "boolean",
+          "default": false,
+          "description": "Not shown on radar or with name labels"
+        },
+        "position": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Target position [x, y, z] relative to cursor"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["trigger", "action"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Optional event identifier"
+        },
+        "trigger": {
+          "type": "string",
+          "enum": ["Approach", "Depart", "True", "Score", "Destroy", "Alarm", "StopNear", "Shields"],
+          "description": "What triggers this event"
+        },
+        "triggerValue": {
+          "type": ["number", "string"],
+          "description": "Parameter for trigger (distance, score value, target name, etc.)"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Initial state (true = enabled)"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["Message", "Hide", "Unhide", "Destroy", "Score", "Enable", "Disable", "Stop", "LoadMission", "Boom", "Flash", "MoveObject", "MovePlayer", "MovePlanet", "HidePlanet", "UnhidePlanet", "Betray"],
+          "description": "What happens when triggered"
+        },
+        "actionValue": {
+          "type": ["number", "string"],
+          "description": "Parameter for action (message text, target name, points, etc.)"
+        }
+      }
+    },
+    "cursor": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Planet or object name to reference"
+        },
+        "offsetX": {
+          "type": "number",
+          "description": "X offset from referenced object"
+        },
+        "offsetY": {
+          "type": "number",
+          "description": "Y offset from referenced object"
+        },
+        "offsetZ": {
+          "type": "number",
+          "description": "Z offset from referenced object"
+        }
+      }
+    },
+    "planetMod": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Planet to modify"
+        },
+        "newName": {
+          "type": "string",
+          "description": "Rename the planet"
+        },
+        "reposition": {
+          "type": "boolean",
+          "description": "Move to cursor position"
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "Hide this planet"
+        },
+        "texture": {
+          "type": "string",
+          "description": "Change texture map (PNG/WebP)"
+        },
+        "oblicity": {
+          "type": "number",
+          "description": "Set axial tilt (degrees)"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Set radius (km, auto-converted)"
+        }
+      }
+    }
+  }
+}

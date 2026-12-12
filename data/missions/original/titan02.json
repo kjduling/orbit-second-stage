@@ -1,0 +1,62 @@
+{
+  "name": "Titan Underground",
+  "briefing": [
+    "Titan Underground",
+    "",
+    "Investigate the underground facilities beneath Titan's surface.",
+    "Intelligence suggests enemy command centers are located there."
+  ],
+  "cursor": { "name": "Titan" },
+  "playerStart": {
+    "position": [-22000, 500, 28000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "UndergroundBase",
+      "model": "station.glb",
+      "score": 2000,
+      "strategy": "DoNothing",
+      "friendly": false,
+      "maxShields": 4000,
+      "hidden": true
+    },
+    {
+      "name": "SecurityDrone1",
+      "model": "drone.glb",
+      "score": 300,
+      "strategy": "Hunt2",
+      "friendly": false,
+      "maxShields": 100,
+      "speed": 120,
+      "turnRate": 4.0
+    },
+    {
+      "name": "SecurityDrone2",
+      "model": "drone.glb",
+      "score": 300,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 100,
+      "speed": 115,
+      "turnRate": 3.8
+    }
+  ],
+  "events": [
+    {
+      "name": "UndergroundStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Descending into Titan's underground facilities."
+    },
+    {
+      "name": "BaseFound",
+      "trigger": "Approach",
+      "triggerValue": 1500,
+      "action": "Unhide",
+      "actionValue": "UndergroundBase"
+    }
+  ],
+  "verbose": true
+}

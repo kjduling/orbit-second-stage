@@ -1,0 +1,45 @@
+{
+  "name": "Saturn Reconnaissance",
+  "briefing": [
+    "Saturn Reconnaissance",
+    "",
+    "Gather intelligence on enemy activity in the Saturn system.",
+    "Stay hidden and avoid detection until you have all the data."
+  ],
+  "cursor": { "name": "Saturn" },
+  "playerStart": {
+    "position": [-15000, 0, 20000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "PatrolShip",
+      "model": "corvette.glb",
+      "score": 400,
+      "strategy": "Hunt2",
+      "friendly": false,
+      "maxShields": 200,
+      "speed": 95,
+      "turnRate": 3.2,
+      "invisible": true
+    },
+    {
+      "name": "ResearchStation",
+      "model": "station.glb",
+      "score": 0,
+      "strategy": "DoNothing",
+      "friendly": true,
+      "maxShields": 600
+    }
+  ],
+  "events": [
+    {
+      "name": "ReconStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Reconnaissance mission. Gather intel on Saturn defenses."
+    }
+  ],
+  "verbose": false
+}

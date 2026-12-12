@@ -131,7 +131,6 @@ completedColumns:
 - [phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat](tasks/phase-0-17-source-create-ogg-mp3-music-tracks-menu-gameplay-victory-defeat.md)
 - [phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients](tasks/phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients.md)
 - [phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list](tasks/phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list.md)
-- [phase-0-13-create-mission-directory-structure-mission-loader-path-resolution](tasks/phase-0-13-create-mission-directory-structure-mission-loader-path-resolution.md)
 - [phase-0-16-create-weapon-sound-effects](tasks/phase-0-16-create-weapon-sound-effects.md)
 - [util-3-implement-signal-—-single-typed-event-channel](tasks/util-3-implement-signal-—-single-typed-event-channel.md)
 - [util-5-implement-rng-—-seeded-prng-with-fork](tasks/util-5-implement-rng-—-seeded-prng-with-fork.md)
@@ -169,3 +168,4 @@ completedColumns:
 - [phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay](tasks/phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay.md)
 - [phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](tasks/phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
 - [phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket](tasks/phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket.md)
+- [phase-0-13-create-mission-directory-structure-mission-loader-path-resolution](tasks/phase-0-13-create-mission-directory-structure-mission-loader-path-resolution.md)

@@ -1,0 +1,46 @@
+{
+  "name": "Jupiter Patrol",
+  "briefing": [
+    "Jupiter Patrol Mission",
+    "",
+    "Patrol the Jupiter system and eliminate any hostile contacts.",
+    "Keep an eye on the gas giant's radiation belts."
+  ],
+  "cursor": { "name": "Jupiter" },
+  "playerStart": {
+    "position": [8000, 0, -12000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "Hostile1",
+      "model": "fighter.glb",
+      "score": 250,
+      "strategy": "Hunt2",
+      "friendly": false,
+      "maxShields": 120,
+      "speed": 85,
+      "turnRate": 2.7
+    },
+    {
+      "name": "Hostile2",
+      "model": "fighter.glb",
+      "score": 250,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 120,
+      "speed": 80,
+      "turnRate": 2.5
+    }
+  ],
+  "events": [
+    {
+      "name": "PatrolStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Jupiter patrol initiated. Scan for hostiles."
+    }
+  ],
+  "verbose": false
+}
