@@ -428,7 +428,7 @@ export class RelayServer {
     }
     if (deliveries.length === 0) return false;
     const results = await Promise.all(deliveries);
-    return results.some((ok) => ok);
+    return results.some(Boolean);
   }
 
   /**
@@ -452,7 +452,7 @@ export class RelayServer {
     }
     if (deliveries.length === 0) return false;
     const results = await Promise.all(deliveries);
-    return results.some((ok) => ok);
+    return results.some(Boolean);
   }
 
   /** Wrap an inbound transport message in an envelope and route it. */

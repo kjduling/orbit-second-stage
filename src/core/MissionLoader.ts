@@ -5,13 +5,13 @@
  * and the runtime platform (web/browser vs native/Electron). Validates mission files
  * against a JSON Schema using ajv before parsing.
  *
- * @module mission-loader
+ * @module MissionLoader
  */
 
 import { GameMode } from '@orbit-second-stage/engine';
 import Ajv, { type ValidateFunction } from 'ajv';
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { accessSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * Platform abstraction for mission file access.
@@ -119,12 +119,11 @@ export function listAvailableMissions(
       const directory = modeToDirectory(mode);
       const missionDir = join(process.cwd(), 'data', 'missions', directory);
 
-      if (!require('fs').existsSync(missionDir)) {
+      if (!existsSync(missionDir)) {
         return [];
       }
 
-      return require('fs')
-        .readdirSync(missionDir)
+      return readdirSync(missionDir)
         .filter((file: string) => file.endsWith('.json'))
         .sort();
     } catch (error) {
@@ -290,62 +289,66 @@ export async function loadMission(
   platform: MissionPlatform = detectPlatform(),
 ): Promise<MissionFile> {
   const source = resolveMissionPath(missionName, mode, platform);
+  const content =
+    platform === MissionPlatform.Web
+      ? await fetchMissionText(source, missionName)
+      : readMissionText(source, missionName, mode);
 
-  let content: string;
-
-  if (platform === MissionPlatform.Web) {
-    // Web: fetch from URL
-    try {
-      const response = await fetch(source);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      content = await response.text();
-    } catch (error) {
-      throw new Error(
-        `Failed to load mission '${missionName}' from ${source}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  } else {
-    // Native: read from filesystem
-    try {
-      const absolutePath = join(process.cwd(), source);
-
-      // Check if file exists before attempting to read
-      try {
-        require('fs').accessSync(absolutePath);
-      } catch {
-        const availableMissions = listAvailableMissions(mode, platform);
-        const missionList =
-          availableMissions.length > 0
-            ? `Available missions: ${availableMissions.join(', ')}`
-            : 'No missions found in this mode.';
-        throw new Error(`Mission file not found: ${absolutePath}\n${missionList}`);
-      }
-
-      content = readFileSync(absolutePath, 'utf-8');
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('Mission file not found')) {
-        throw error; // Re-throw our descriptive error
-      }
-      throw new Error(
-        `Failed to load mission '${missionName}' from ${source}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
-
-  // Parse JSON
-  let data: unknown;
-  try {
-    data = JSON.parse(content);
-  } catch (error) {
-    throw new Error(
-      `Failed to parse mission '${missionName}' as JSON: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-
-  // Validate against schema
+  const data = parseMissionJson(content, missionName);
   validateMission(data);
 
   return { data, source, mode };
+}
+
+/** Fetch raw mission text from a web URL, wrapping failures in a descriptive error. */
+async function fetchMissionText(source: string, missionName: string): Promise<string> {
+  try {
+    const response = await fetch(source);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.text();
+  } catch (error) {
+    throw loadFailure(missionName, source, error);
+  }
+}
+
+/** Read raw mission text from the native filesystem, with an available-missions hint on miss. */
+function readMissionText(source: string, missionName: string, mode: GameMode): string {
+  const absolutePath = join(process.cwd(), source);
+
+  // Check if file exists before attempting to read.
+  try {
+    accessSync(absolutePath);
+  } catch {
+    throw new Error(`Mission file not found: ${absolutePath}\n${describeAvailableMissions(mode)}`);
+  }
+
+  try {
+    return readFileSync(absolutePath, 'utf-8');
+  } catch (error) {
+    throw loadFailure(missionName, source, error);
+  }
+}
+
+/** Parse mission text as JSON, wrapping syntax errors in a descriptive error. */
+function parseMissionJson(content: string, missionName: string): unknown {
+  try {
+    return JSON.parse(content);
+  } catch (error) {
+    throw new Error(`Failed to parse mission '${missionName}' as JSON: ${error}`);
+  }
+}
+
+/** Build the "file not found" hint listing missions available for the mode. */
+function describeAvailableMissions(mode: GameMode): string {
+  const available = listAvailableMissions(mode, MissionPlatform.Native);
+  return available.length > 0
+    ? `Available missions: ${available.join(', ')}`
+    : 'No missions found in this mode.';
+}
+
+/** Wrap any load failure in a consistent descriptive error. */
+function loadFailure(missionName: string, source: string, error: unknown): Error {
+  return new Error(`Failed to load mission '${missionName}' from ${source}: ${error}`);
 }

@@ -13,7 +13,7 @@ import {
   listAvailableMissions,
   loadMission,
   validateMission,
-} from '../../src/core/mission-loader';
+} from '../../src/core/MissionLoader';
 
 describe('Mission Loader — Path Resolution', () => {
   describe('resolveMissionPath()', () => {
