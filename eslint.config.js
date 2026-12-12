@@ -6,7 +6,7 @@ import prettier from 'eslint-plugin-prettier/recommended';
 // enforceable import boundary around the reusable engine package, a type-aware
 // floating-promise trap, and a serial-await-in-a-loop guard.
 export default [
-  ...tseslint.config({
+  {
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
@@ -19,7 +19,7 @@ export default [
       'graphify-out/**',
       '**/*.tsbuildinfo',
     ],
-  }),
+  },
 
   // Prettier integration — runs Prettier as an ESLint rule so formatting
   // issues show up in `npm run lint` and can be auto-fixed with --fix.
@@ -62,6 +62,16 @@ export default [
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       '@typescript-eslint/consistent-type-imports': 'error',
+      // Catches SonarQube S6551: interpolating unknown/error types into template
+      // strings yields '[object Object]' instead of useful diagnostics.
+      '@typescript-eslint/restrict-template-expressions': [
+        'error',
+        {
+          allowNumber: true,
+          allowBoolean: true,
+          allowNullish: true,
+        },
+      ],
       'prefer-const': 'error',
     },
   },

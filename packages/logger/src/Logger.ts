@@ -89,7 +89,7 @@ export class Logger {
    */
   public static info(message?: unknown, ...optionalParams: unknown[]): void {
     if (Logger.logLevel < LogLevel.INFO || Logger.production) return;
-    console.info(`[${Logger.timestamp}] ${message}`, ...optionalParams);
+    console.info(`[${Logger.timestamp}]`, message, ...optionalParams);
   }
 
   /**
@@ -106,7 +106,7 @@ export class Logger {
    */
   public static debug(message?: unknown, ...optionalParams: unknown[]): void {
     if (Logger.logLevel < LogLevel.DEBUG || Logger.production) return;
-    console.debug(`[${Logger.timestamp}] ${message}`, ...optionalParams);
+    console.debug(`[${Logger.timestamp}]`, message, ...optionalParams);
   }
 
   /**
@@ -123,7 +123,7 @@ export class Logger {
    */
   public static error(message?: unknown, ...optionalParams: unknown[]): void {
     if (Logger.logLevel < LogLevel.ERROR) return;
-    console.error(`[${Logger.timestamp}] ${message}`, ...optionalParams);
+    console.error(`[${Logger.timestamp}]`, message, ...optionalParams);
   }
 
   /**
@@ -140,7 +140,7 @@ export class Logger {
    */
   public static warn(message?: unknown, ...optionalParams: unknown[]): void {
     if (Logger.logLevel < LogLevel.WARN) return;
-    console.warn(`[${Logger.timestamp}] ${message}`, ...optionalParams);
+    console.warn(`[${Logger.timestamp}]`, message, ...optionalParams);
   }
 
   /**
@@ -235,7 +235,7 @@ export class Logger {
    */
   public static trace(message?: unknown, ...optionalParams: unknown[]): void {
     if (Logger.logLevel < LogLevel.TRACE || Logger.production) return;
-    console.trace(`[${Logger.timestamp}] ${message}`, ...optionalParams);
+    console.trace(`[${Logger.timestamp}]`, message, ...optionalParams);
   }
 
   /**

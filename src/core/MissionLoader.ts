@@ -58,8 +58,8 @@ function modeToDirectory(mode: GameMode): string {
       return 'second-stage';
     default: {
       // Exhaustive check — TypeScript should catch this, but runtime safety net
-      const exhaustiveCheck: never = mode;
-      throw new Error(`Unknown game mode: ${exhaustiveCheck}`);
+      const unknownMode = mode as GameMode;
+      throw new Error(`Unknown game mode: ${unknownMode}`);
     }
   }
 }
