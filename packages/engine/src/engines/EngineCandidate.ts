@@ -10,7 +10,7 @@ import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine.js';
  * effects - into every consumer. Instead the app supplies one candidate per
  * engine it is willing to use, ordered by preference, so the choice of engines
  * stays with the composition root while the sequencing lives in
- * {@link EngineFactory}.
+ * `EngineFactory`.
  */
 export interface EngineCandidate {
   /**

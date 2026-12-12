@@ -106,8 +106,8 @@ export function resolveMissionPath(
  * @param platform — Runtime platform
  * @returns Array of mission filenames (without paths)
  *
- * @note Web implementation requires a mission manifest or static asset listing.
- *       For now, returns an empty array on web; native uses fs.readdirSync().
+ * Note: Web implementation requires a mission manifest or static asset listing.
+ * For now, returns an empty array on web; native uses fs.readdirSync().
  */
 export function listAvailableMissions(
   mode: GameMode,

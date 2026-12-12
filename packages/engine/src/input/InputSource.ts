@@ -10,7 +10,7 @@ export type InputActionCallback = (active: boolean) => void;
  * Minimal subscription contract that gameplay components depend on.
  *
  * Components that only need to observe input should depend on this interface
- * rather than on the concrete {@link InputSystem}. That keeps the keyboard /
+ * rather than on the concrete `InputSystem`. That keeps the keyboard /
  * DOM binding inside InputSystem and lets tests supply a plain object that
  * implements the same two methods, with no Babylon.js Scene and no
  * StageManager singleton in play.

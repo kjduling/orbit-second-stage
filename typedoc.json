@@ -18,5 +18,10 @@
         "powershell",
         "shell",
         "typescript"
-    ]
+    ],
+    "externalSymbolLinkMappings": {
+        "@orbit-second-stage/engine": {
+            "GameObject.deactivate": "#"
+        }
+    }
 }
