@@ -336,7 +336,7 @@ function parseMissionJson(content: string, missionName: string): unknown {
   try {
     return JSON.parse(content);
   } catch (error) {
-    throw new Error(`Failed to parse mission '${missionName}' as JSON: ${error}`);
+    throw new Error(`Failed to parse mission '${missionName}' as JSON: ${describeError(error)}`);
   }
 }
 
@@ -350,5 +350,36 @@ function describeAvailableMissions(mode: GameMode): string {
 
 /** Wrap any load failure in a consistent descriptive error. */
 function loadFailure(missionName: string, source: string, error: unknown): Error {
-  return new Error(`Failed to load mission '${missionName}' from ${source}: ${error}`);
+  return new Error(
+    `Failed to load mission '${missionName}' from ${source}: ${describeError(error)}`,
+  );
+}
+
+/**
+ * Convert an unknown caught value into a human-readable message.
+ *
+ * Handles all common cases to avoid '[object Object]' in error messages
+ * (SonarQube typescript:S6551):
+ * - Error instances: use .message
+ * - Objects with a message property: use that
+ * - Plain objects: JSON.stringify for readability
+ * - Primitives: String() is safe
+ */
+function describeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null) {
+    // Check for objects with a message property (e.g. custom error-like objects)
+    if ('message' in error && typeof (error as { message: unknown }).message === 'string') {
+      return (error as { message: string }).message;
+    }
+    // Plain objects: serialize for readability instead of '[object Object]'
+    try {
+      return JSON.stringify(error);
+    } catch {
+      return Object.prototype.toString.call(error);
+    }
+  }
+  // At this point, error is definitely a primitive (string, number, boolean, null, undefined, symbol, bigint)
+  // Use explicit type assertion to satisfy SonarQube S6551
+  return String(error as string | number | boolean | null | undefined | symbol | bigint);
 }
