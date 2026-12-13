@@ -1,0 +1,42 @@
+---
+progress: 0
+assigned: Qwen
+created: 2026-12-13T05:30:56.434Z
+updated: 2026-12-13T05:39:39.536Z
+started: 2026-12-13T05:39:39.479Z
+---
+
+# Add tests to meet coverage thresholds
+
+Coverage run falls just short of the vitest thresholds (statements 89.76% vs 90, functions 89.67% vs 90, branches 83.7% vs 85). The gaps are concentrated in: src/Bootstrap.ts (0%), src/Main.ts event listeners (resize/fullscreen/inspector shortcuts, ~19% branch coverage), src/core/MissionLoader.ts error paths (web fetch failure, JSON parse errors, describeError branches), and scripts/app-dev.mjs (0%). Add unit tests for each gap following existing test conventions (vi.hoisted mocks, module-boundary doubles).
+
+Acceptance tests:
+- `npm run test:coverage` passes all four global thresholds (lines 90, branches 85, functions 90, statements 90) with zero coverage errors.
+- All existing tests still pass (no regressions in the 239-test suite).
+- New tests cover: Bootstrap startup success/rejection/sync-error paths; Main resize + Shift+Ctrl+Alt+F/I keydown handlers including inspector show/hide/failure branches; MissionLoader web-fetch failure, non-OK response, invalid JSON, native read failure, and every describeError branch (Error, message-object, plain object, circular object, primitive); app-dev.mjs launch, debounced relaunch coalescing, rebuild-error suppression, shutdown and signal handling.
+
+## Sub-tasks
+
+- [ ] Add tests/Bootstrap.test.ts covering bootstrap() success, async rejection (error panel), and synchronous throw paths
+- [ ] Extend tests/Main.test.ts with resize and keyboard shortcut handler tests (fullscreen toggle, inspector show/hide/load-failure)
+- [ ] Extend tests/core/MissionLoader.test.ts with web fetch failure paths, parse errors, native read failure, and describeError branch coverage
+- [ ] Add tests/AppDev.test.ts covering app-dev.mjs launch, debounced relaunch, shutdown, and signal handlers
+- [ ] Verify npm run test:coverage meets all thresholds and full suite passes
+
+## Relations
+
+- [relates-to phase-0-2-create-vitest-config-ts-with-coverage-thresholds](phase-0-2-create-vitest-config-ts-with-coverage-thresholds.md)
+
+## History
+
+- type: created
+  date: 2026-12-13T05:30:56.434Z
+  column: Backlog
+  fromProgress: 0
+  toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-13T05:39:39.479Z
+  fromColumn: Backlog
+  toColumn: In Progress
+  author: Kevin J. Duling
