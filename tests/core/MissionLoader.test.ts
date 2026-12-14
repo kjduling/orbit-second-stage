@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import type * as NodeFs from 'node:fs';
 import { GameMode } from '@orbit-second-stage/engine';
 import {
   MissionPlatform,
@@ -14,6 +15,33 @@ import {
   loadMission,
   validateMission,
 } from '../../src/core/MissionLoader';
+
+/**
+ * Pass-through stand-in for node:fs. Every export delegates to the real
+ * implementation except paths containing 'unreadable', which simulate a file
+ * that exists (accessSync succeeds) but cannot be read (readFileSync throws).
+ * That combination is unreachable with real files, and it is the only way to
+ * exercise readMissionText's read-failure branch without polluting data/.
+ */
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof NodeFs>();
+  const isUnreadable = (path: unknown): boolean => String(path).includes('unreadable');
+  return {
+    ...actual,
+    accessSync: ((path: unknown, ...rest: unknown[]) => {
+      if (isUnreadable(path)) {
+        return; // Pretend the file exists so the read path is reached.
+      }
+      return (actual.accessSync as (...args: unknown[]) => void)(path, ...rest);
+    }) as typeof actual.accessSync,
+    readFileSync: ((...args: unknown[]) => {
+      if (isUnreadable(args[0])) {
+        throw new Error('EIO: simulated read failure');
+      }
+      return (actual.readFileSync as (...a: unknown[]) => unknown)(...args);
+    }) as typeof actual.readFileSync,
+  };
+});
 
 describe('Mission Loader — Path Resolution', () => {
   describe('resolveMissionPath()', () => {
@@ -225,6 +253,128 @@ describe('Mission Loader — File Loading', () => {
       };
 
       expect(() => validateMission(invalidMission)).toThrow(/validation failed/i);
+    });
+  });
+});
+
+describe('Mission Loader — Failure Paths', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** A mission object that satisfies the real JSON schema. */
+  const validMission = {
+    name: 'Test Mission',
+    briefing: ['Line 1'],
+    playerStart: { position: [0, 0, 0], model: 'player.glb', name: 'Player' },
+    targets: [],
+  };
+
+  /** A fetch stand-in resolving to an OK response carrying the given text. */
+  const okFetch = (text: string) =>
+    vi.fn().mockResolvedValue({ ok: true, status: 200, statusText: 'OK', text: async () => text });
+
+  describe('web platform fetch failures', () => {
+    it('loads and validates a mission fetched over HTTP', async () => {
+      const fetchMock = okFetch(JSON.stringify(validMission));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const mission = await loadMission('train01.json', GameMode.ORIGINAL, MissionPlatform.Web);
+
+      expect(fetchMock).toHaveBeenCalledWith('/data/missions/original/train01.json');
+      expect(mission.data.name).toBe('Test Mission');
+      expect(mission.source).toBe('/data/missions/original/train01.json');
+      expect(mission.mode).toBe(GameMode.ORIGINAL);
+    });
+
+    it('wraps a non-OK response in a descriptive load error', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: false, status: 404, statusText: 'Not Found' }),
+      );
+
+      await expect(
+        loadMission('train01.json', GameMode.ORIGINAL, MissionPlatform.Web),
+      ).rejects.toThrow(/Failed to load mission 'train01\.json'[\s\S]*HTTP 404: Not Found/);
+    });
+
+    it('reports invalid JSON with the parse failure described', async () => {
+      vi.stubGlobal('fetch', okFetch('{not valid json'));
+
+      await expect(
+        loadMission('train01.json', GameMode.ORIGINAL, MissionPlatform.Web),
+      ).rejects.toThrow(/Failed to parse mission 'train01\.json' as JSON/);
+    });
+  });
+
+  describe('describeError branches (via web fetch rejections)', () => {
+    /** Rejects the fetch with the given value and returns the load rejection. */
+    const loadWithRejection = async (rejection: unknown): Promise<Promise<unknown>> => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(rejection));
+      return loadMission('train01.json', GameMode.ORIGINAL, MissionPlatform.Web);
+    };
+
+    it('uses the message of an Error instance', async () => {
+      await expect(loadWithRejection(new Error('network down'))).rejects.toThrow(
+        /Failed to load mission 'train01\.json' from \/data\/missions\/original\/train01\.json: network down/,
+      );
+    });
+
+    it('uses the message property of error-like objects', async () => {
+      await expect(loadWithRejection({ message: 'custom failure' })).rejects.toThrow(
+        /custom failure/,
+      );
+    });
+
+    it('serializes plain objects instead of printing [object Object]', async () => {
+      await expect(loadWithRejection({ code: 'ECONNRESET' })).rejects.toThrow(
+        /"code":"ECONNRESET"/,
+      );
+    });
+
+    it('falls back to the object tag for circular objects', async () => {
+      const circular: Record<string, unknown> = {};
+      circular.self = circular;
+
+      await expect(loadWithRejection(circular)).rejects.toThrow(/\[object Object\]/);
+    });
+
+    it('stringifies primitives', async () => {
+      await expect(loadWithRejection('plain string failure')).rejects.toThrow(
+        /plain string failure/,
+      );
+    });
+  });
+
+  describe('native platform read failures', () => {
+    it('wraps a filesystem read failure in a descriptive load error', async () => {
+      // The fs mock lets accessSync pass for 'unreadable' paths but makes
+      // readFileSync throw, isolating the read-failure branch.
+      await expect(
+        loadMission('unreadable.json', GameMode.ORIGINAL, MissionPlatform.Native),
+      ).rejects.toThrow(
+        /Failed to load mission 'unreadable\.json'[\s\S]*EIO: simulated read failure/,
+      );
+    });
+  });
+
+  describe('modeToDirectory runtime safety net', () => {
+    it('throws for an unknown game mode', () => {
+      expect(() =>
+        resolveMissionPath('x.json', 'nonsense' as GameMode, MissionPlatform.Native),
+      ).toThrow(/Unknown game mode: nonsense/);
+    });
+
+    it('returns an empty list and logs for an unknown mode (native)', () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      expect(listAvailableMissions('nonsense' as GameMode, MissionPlatform.Native)).toEqual([]);
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        'Failed to list missions:',
+        expect.objectContaining({ message: 'Unknown game mode: nonsense' }),
+      );
     });
   });
 });

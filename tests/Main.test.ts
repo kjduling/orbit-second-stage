@@ -47,7 +47,8 @@ const {
   const stageManagerInitialize = vi.fn<(engine: unknown) => unknown>();
   const addStage = vi.fn<(stage: unknown) => Promise<void>>();
   const setActiveStage = vi.fn<(stage: unknown) => Promise<void>>();
-  const getActiveScene = vi.fn(() => null);
+  // Typed to accept any scene stand-in the tests hand back (including null).
+  const getActiveScene = vi.fn<() => unknown>(() => null);
   const isDebugEnabled = vi.fn(() => false);
   const gameStageConstructor = vi.fn<(stage: unknown) => void>();
 
@@ -130,6 +131,11 @@ vi.mock('@babylonjs/core/Misc/logger', () => ({
 // Babylon's loading-screen or debug-layer registration.
 vi.mock('@babylonjs/core/Loading/loadingScreen', () => ({}));
 vi.mock('@babylonjs/core/Debug/debugLayer', () => ({}));
+
+// The inspector shortcut dynamically imports the full inspector package. The
+// test only needs the import to resolve, so an empty stand-in keeps the real
+// (heavy) package out of the test run.
+vi.mock('@babylonjs/inspector', () => ({}));
 
 import { Logger as BabylonLoggerClass } from '@babylonjs/core/Misc/logger';
 import { Tools } from '@babylonjs/core/Misc/tools';
@@ -286,5 +292,164 @@ describe('Main.initialize', () => {
     expect(engine.displayLoadingUI).toHaveBeenCalledOnce();
     expect(engine.hideLoadingUI).toHaveBeenCalledOnce();
     expect(document.body.querySelector('div')).not.toBeNull();
+  });
+});
+
+/**
+ * The event listeners `Main.setupEventListeners()` registers drive the resize
+ * and debug-shortcut behaviour. Instead of dispatching real window events -
+ * which would also fire handlers left over from earlier tests in this file,
+ * since they all share the same engine spies - each test captures the handler
+ * through a spy on `globalThis.addEventListener` and invokes it directly with
+ * a synthetic event object.
+ */
+describe('Main event listeners', () => {
+  /** Listeners captured during initialize(), keyed by event type. */
+  let listeners: Map<string, EventListener[]>;
+
+  /**
+   * Builds the stand-in returned by the mocked `StageManager.initialize`. A
+   * fresh object per call keeps each `Main` bound to its own spies.
+   */
+  const stageManagerStub = () => ({ addStage, setActiveStage, getActiveScene });
+
+  /** Fires every captured keydown handler with a synthetic event. */
+  const fireKeydown = (
+    code: string,
+    modifiers: { shift?: boolean; ctrl?: boolean; alt?: boolean } = {},
+  ): void => {
+    const handlers = listeners.get('keydown') ?? [];
+    expect(handlers.length).toBeGreaterThan(0);
+    const event = {
+      code,
+      shiftKey: modifiers.shift ?? false,
+      ctrlKey: modifiers.ctrl ?? false,
+      altKey: modifiers.alt ?? false,
+    } as unknown as KeyboardEvent;
+    handlers.forEach((handler) => handler(event));
+  };
+
+  /** Fires every captured resize handler. */
+  const fireResize = (): void => {
+    const handlers = listeners.get('resize') ?? [];
+    expect(handlers.length).toBeGreaterThan(0);
+    handlers.forEach((handler) => handler(new Event('resize')));
+  };
+
+  beforeEach(async () => {
+    resetMocks();
+    document.body.innerHTML = '';
+
+    // Defaults for the happy path; individual tests override as needed.
+    BabylonLoggerClass.LogLevels = 0;
+    isDebugEnabled.mockReturnValue(false);
+    engineCreate.mockResolvedValue(engine);
+    stageManagerInitialize.mockImplementation(stageManagerStub);
+    addStage.mockResolvedValue(undefined);
+    setActiveStage.mockResolvedValue(undefined);
+    getActiveScene.mockReturnValue(null);
+
+    // Keep Logger quiet while still observing how Main calls it.
+    vi.spyOn(Logger, 'info').mockImplementation(() => {});
+    vi.spyOn(Logger, 'warn').mockImplementation(() => {});
+    vi.spyOn(Logger, 'error').mockImplementation(() => {});
+
+    // Capture listeners instead of registering them on the real window.
+    listeners = new Map();
+    vi.spyOn(globalThis, 'addEventListener').mockImplementation(((
+      type: string,
+      listener: EventListener,
+    ) => {
+      const existing = listeners.get(type);
+      if (existing) {
+        existing.push(listener);
+      } else {
+        listeners.set(type, [listener]);
+      }
+    }) as typeof globalThis.addEventListener);
+
+    await new Main().initialize();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('resizes the engine when the window resizes', () => {
+    fireResize();
+
+    expect(engine.resize).toHaveBeenCalledOnce();
+  });
+
+  it('toggles fullscreen on Shift+Ctrl+Alt+F', () => {
+    fireKeydown('KeyF', { shift: true, ctrl: true, alt: true });
+
+    expect(engine.switchFullscreen).toHaveBeenCalledWith(false);
+  });
+
+  it('ignores KeyF unless every modifier is held', () => {
+    // Missing Alt.
+    fireKeydown('KeyF', { shift: true, ctrl: true });
+    // Right code, but no modifiers at all.
+    fireKeydown('KeyG');
+
+    expect(engine.switchFullscreen).not.toHaveBeenCalled();
+  });
+
+  it('hides the debug layer on Shift+Ctrl+Alt+I when it is visible', () => {
+    const debugLayer = { isVisible: vi.fn(() => true), hide: vi.fn(), show: vi.fn() };
+    getActiveScene.mockReturnValue({ debugLayer });
+
+    fireKeydown('KeyI', { shift: true, ctrl: true, alt: true });
+
+    expect(debugLayer.hide).toHaveBeenCalledOnce();
+    expect(debugLayer.show).not.toHaveBeenCalled();
+  });
+
+  it('loads the inspector and shows the debug layer on Shift+Ctrl+Alt+I when hidden', async () => {
+    const debugLayer = { isVisible: vi.fn(() => false), hide: vi.fn(), show: vi.fn() };
+    getActiveScene.mockReturnValue({ debugLayer });
+
+    fireKeydown('KeyI', { shift: true, ctrl: true, alt: true });
+
+    // The inspector import is dynamic, so showing lands a tick later.
+    await vi.waitFor(() => expect(debugLayer.show).toHaveBeenCalledOnce());
+    expect(debugLayer.hide).not.toHaveBeenCalled();
+  });
+
+  it('warns when the inspector fails to show', async () => {
+    const warnSpy = vi.spyOn(Logger, 'warn');
+    const failure = new Error('inspector exploded');
+    const debugLayer = {
+      isVisible: vi.fn(() => false),
+      hide: vi.fn(),
+      show: vi.fn(() => Promise.reject(failure)),
+    };
+    getActiveScene.mockReturnValue({ debugLayer });
+
+    fireKeydown('KeyI', { shift: true, ctrl: true, alt: true });
+
+    await vi.waitFor(() =>
+      expect(warnSpy).toHaveBeenCalledWith('Failed to load the Babylon inspector', failure),
+    );
+  });
+
+  it('ignores the inspector shortcut in a production build without debug mode', () => {
+    vi.stubEnv('PROD', true);
+    isDebugEnabled.mockReturnValue(false);
+    const debugLayer = { isVisible: vi.fn(() => false), hide: vi.fn(), show: vi.fn() };
+    getActiveScene.mockReturnValue({ debugLayer });
+
+    fireKeydown('KeyI', { shift: true, ctrl: true, alt: true });
+
+    expect(debugLayer.hide).not.toHaveBeenCalled();
+    expect(debugLayer.show).not.toHaveBeenCalled();
+  });
+
+  it('does nothing on the inspector shortcut when there is no active scene', () => {
+    getActiveScene.mockReturnValue(null);
+
+    expect(() => fireKeydown('KeyI', { shift: true, ctrl: true, alt: true })).not.toThrow();
   });
 });

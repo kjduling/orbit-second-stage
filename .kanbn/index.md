@@ -143,7 +143,6 @@ completedColumns:
 ## In Progress
 
 - [phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds](tasks/phase-0-15-create-png-web-p-textures-for-planets-moons-backgrounds.md)
-- [add-tests-to-meet-coverage-thresholds](tasks/add-tests-to-meet-coverage-thresholds.md)
 
 ## Done
 
@@ -170,3 +169,4 @@ completedColumns:
 - [phase-0-13-create-mission-directory-structure-mission-loader-path-resolution](tasks/phase-0-13-create-mission-directory-structure-mission-loader-path-resolution.md)
 - [phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients](tasks/phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients.md)
 - [phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list](tasks/phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list.md)
+- [add-tests-to-meet-coverage-thresholds](tasks/add-tests-to-meet-coverage-thresholds.md)

@@ -1,9 +1,11 @@
 ---
-progress: 0
+progress: 1
+completeSubTasks: true
 assigned: Qwen
 created: 2026-12-13T05:30:56.434Z
-updated: 2026-12-13T05:39:39.536Z
+updated: 2026-12-14T04:18:28.579Z
 started: 2026-12-13T05:39:39.479Z
+completed: 2026-12-14T04:18:28.508Z
 ---
 
 # Add tests to meet coverage thresholds
@@ -17,11 +19,11 @@ Acceptance tests:
 
 ## Sub-tasks
 
-- [ ] Add tests/Bootstrap.test.ts covering bootstrap() success, async rejection (error panel), and synchronous throw paths
-- [ ] Extend tests/Main.test.ts with resize and keyboard shortcut handler tests (fullscreen toggle, inspector show/hide/load-failure)
-- [ ] Extend tests/core/MissionLoader.test.ts with web fetch failure paths, parse errors, native read failure, and describeError branch coverage
-- [ ] Add tests/AppDev.test.ts covering app-dev.mjs launch, debounced relaunch, shutdown, and signal handlers
-- [ ] Verify npm run test:coverage meets all thresholds and full suite passes
+- [x] Add tests/Bootstrap.test.ts covering bootstrap() success, async rejection (error panel), and synchronous throw paths
+- [x] Extend tests/Main.test.ts with resize and keyboard shortcut handler tests (fullscreen toggle, inspector show/hide/load-failure)
+- [x] Extend tests/core/MissionLoader.test.ts with web fetch failure paths, parse errors, native read failure, and describeError branch coverage
+- [x] Add tests/AppDev.test.ts covering app-dev.mjs launch, debounced relaunch, shutdown, and signal handlers
+- [x] Verify npm run test:coverage meets all thresholds and full suite passes
 
 ## Relations
 
@@ -39,4 +41,14 @@ Acceptance tests:
   date: 2026-12-13T05:39:39.479Z
   fromColumn: Backlog
   toColumn: In Progress
+  author: Kevin J. Duling
+- type: progress
+  date: 2026-12-14T04:17:18.381Z
+  fromProgress: 0
+  toProgress: 1
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-14T04:18:28.508Z
+  fromColumn: In Progress
+  toColumn: Done
   author: Kevin J. Duling
