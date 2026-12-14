@@ -136,7 +136,6 @@ completedColumns:
 - [phase-1-2-implement-starfield-65-k-stars-two-density-levels](tasks/phase-1-2-implement-starfield-65-k-stars-two-density-levels.md)
 - [phase-1-3-create-sun-mesh-glowing-sphere-light-source](tasks/phase-1-3-create-sun-mesh-glowing-sphere-light-source.md)
 - [phase-1-5-implement-input-manager-keyboard-joystick-abstraction](tasks/phase-1-5-implement-input-manager-keyboard-joystick-abstraction.md)
-- [phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen](tasks/phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen.md)
 - [ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration](tasks/ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration.md)
 - [util-2-implement-game-loop-—-physics-render-decoupling-loop](tasks/util-2-implement-game-loop-—-physics-render-decoupling-loop.md)
 
@@ -170,3 +169,4 @@ completedColumns:
 - [phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients](tasks/phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients.md)
 - [phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list](tasks/phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list.md)
 - [add-tests-to-meet-coverage-thresholds](tasks/add-tests-to-meet-coverage-thresholds.md)
+- [phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen](tasks/phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen.md)
