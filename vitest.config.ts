@@ -28,9 +28,15 @@ export default defineConfig({
       // inline coverage, so both are needed.
       reporter: ['text', 'html', 'lcov', 'json'],
       include: ['src/**', 'electron/**', 'scripts/**'],
-      // steam-smoke.mjs is a manual harness run against a live Steam client;
-      // no test imports it, so counting it toward coverage would be meaningless.
-      exclude: ['tests/**', '**/*.config.*', 'scripts/steam-smoke.mjs'],
+      // steam-smoke.mjs is a manual harness run against a live Steam client and
+      // generate-star-catalog.mjs is a one-time catalog generator; no test
+      // imports either, so counting them toward coverage would be meaningless.
+      exclude: [
+        'tests/**',
+        '**/*.config.*',
+        'scripts/steam-smoke.mjs',
+        'scripts/generate-star-catalog.mjs',
+      ],
       thresholds: {
         lines: 90,
         branches: 85,

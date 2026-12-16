@@ -125,6 +125,7 @@ completedColumns:
 - [phase-13-3-replace-weapon-and-system-sound-effects-with-polished-audio](tasks/phase-13-3-replace-weapon-and-system-sound-effects-with-polished-audio.md)
 - [phase-13-4-replace-music-tracks-with-final-compositions](tasks/phase-13-4-replace-music-tracks-with-final-compositions.md)
 - [add-credits-screen-to-game-menu](tasks/add-credits-screen-to-game-menu.md)
+- [phase-9-10-polish-starfield-rendering-—-evaluate-thin-instances-for-per-star-sizes](tasks/phase-9-10-polish-starfield-rendering-—-evaluate-thin-instances-for-per-star-sizes.md)
 
 ## Ready
 
@@ -133,7 +134,6 @@ completedColumns:
 - [util-3-implement-signal-—-single-typed-event-channel](tasks/util-3-implement-signal-—-single-typed-event-channel.md)
 - [util-5-implement-rng-—-seeded-prng-with-fork](tasks/util-5-implement-rng-—-seeded-prng-with-fork.md)
 - [ecs-1-implement-entity-pool-—-numeric-id-allocator-with-recycling](tasks/ecs-1-implement-entity-pool-—-numeric-id-allocator-with-recycling.md)
-- [phase-1-2-implement-starfield-65-k-stars-two-density-levels](tasks/phase-1-2-implement-starfield-65-k-stars-two-density-levels.md)
 - [phase-1-3-create-sun-mesh-glowing-sphere-light-source](tasks/phase-1-3-create-sun-mesh-glowing-sphere-light-source.md)
 - [phase-1-5-implement-input-manager-keyboard-joystick-abstraction](tasks/phase-1-5-implement-input-manager-keyboard-joystick-abstraction.md)
 - [ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration](tasks/ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration.md)
@@ -170,3 +170,4 @@ completedColumns:
 - [phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list](tasks/phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list.md)
 - [add-tests-to-meet-coverage-thresholds](tasks/add-tests-to-meet-coverage-thresholds.md)
 - [phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen](tasks/phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen.md)
+- [phase-1-2-implement-starfield-65-k-stars-two-density-levels](tasks/phase-1-2-implement-starfield-65-k-stars-two-density-levels.md)

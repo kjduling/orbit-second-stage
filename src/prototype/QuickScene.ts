@@ -9,8 +9,7 @@ import '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 
 /**
@@ -46,35 +45,14 @@ export const PLANET_SPECS: readonly PlanetSpec[] = [
 
 /** Tunable constants exported for tests and future phases to build on. */
 export const PROTOTYPE_CONSTANTS = {
-  /** Number of star points in the prototype starfield (Phase 1.2 raises this to 65K). */
-  starCount: 500,
   sunRadius: 8,
   sunColorHex: '#ffcc33',
   /** Ship sits slightly off-origin so it never intersects the sun at world origin. */
   shipPosition: { x: 0, y: 2, z: 16 },
-  /** Inner/outer radius of the spherical star shell (game units). */
-  starShellMin: 400,
-  starShellMax: 600,
 } as const;
-
-/** Seed for the deterministic starfield RNG (fixed so tests are stable). */
-const STARFIELD_SEED = 0x57ea2;
 
 /** Golden angle in radians — spreads planets around the sun without lining them up. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-
-/**
- * Deterministic pseudo-random number generator (linear congruential, Numerical
- * Recipes constants). The prototype deliberately avoids Math.random so the
- * starfield layout is identical across runs and testable.
- */
-function createRng(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
-}
 
 /** Glowing yellow sphere at the world origin — the solar system's center. */
 function createSun(scene: Scene): Mesh {
@@ -143,52 +121,16 @@ function createSunLight(scene: Scene): PointLight {
 }
 
 /**
- * 500 white star points on a spherical shell around the scene, built as a
- * single custom mesh rendered with StandardMaterial.pointsCloud (the documented
- * Babylon points-cloud pattern — avoids dragging in the particle system's
- * scene-component side effects for a prototype).
- */
-function createStarfield(scene: Scene): Mesh {
-  const rng = createRng(STARFIELD_SEED);
-  const positions: number[] = [];
-  const { starCount, starShellMin, starShellMax } = PROTOTYPE_CONSTANTS;
-
-  for (let i = 0; i < starCount; i += 1) {
-    // Uniform direction on the sphere + random radius within the shell.
-    const theta = rng() * Math.PI * 2;
-    const phi = Math.acos(2 * rng() - 1);
-    const radius = starShellMin + rng() * (starShellMax - starShellMin);
-    positions.push(
-      radius * Math.sin(phi) * Math.cos(theta),
-      radius * Math.cos(phi),
-      radius * Math.sin(phi) * Math.sin(theta),
-    );
-  }
-
-  const mesh = new Mesh('starfield', scene);
-  const vertexData = new VertexData();
-  vertexData.positions = positions;
-  vertexData.applyToMesh(mesh);
-
-  const material = new StandardMaterial('starfieldMaterial', scene);
-  material.pointsCloud = true;
-  material.pointSize = 2;
-  material.emissiveColor = new Color3(1, 1, 1);
-  material.disableLighting = true;
-  mesh.material = material;
-  return mesh;
-}
-
-/**
  * Builds the Phase 1.0 prototype solar system into an existing scene: sun,
- * eight colored planets, wireframe ship, point light at the sun, and a 500-point
- * starfield. This is deliberately throwaway scaffolding — Phases 1.2–3.x replace
- * these placeholder meshes one by one (see implementation_plan.md §9).
+ * eight colored planets, wireframe ship, and a point light at the sun. This is
+ * deliberately throwaway scaffolding — Phases 1.2–3.x replace these placeholder
+ * meshes one by one (see implementation_plan.md §9). The prototype's 500-point
+ * placeholder starfield was removed in Phase 1.2; the real starfield lives in
+ * src/planets/Starfield.ts and is created by OrbitGameStage.
  */
 export function createQuickScene(scene: Scene): void {
   createSun(scene);
   createPlanets(scene);
   createShip(scene);
   createSunLight(scene);
-  createStarfield(scene);
 }

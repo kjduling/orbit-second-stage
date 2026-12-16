@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { StageManager } from '@orbit-second-stage/engine';
 import { OrbitGameStage } from '../src/Stages/OrbitGameStage';
 
@@ -50,5 +52,37 @@ describe('OrbitGameStage', () => {
     expect(stage.scene.getMeshByName('ship')).toBeDefined();
     expect(stage.scene.getMeshByName('starfield')).toBeDefined();
     expect(stage.scene.meshes.filter((m) => m.name.startsWith('planet-'))).toHaveLength(8);
+  });
+
+  it('replaces the prototype placeholder with the real 65K+ star catalog', async () => {
+    const stage = new OrbitGameStage();
+    await stage.awake();
+
+    const stars = stage.scene.getMeshByName('starfield')!;
+    const positions = stars.getVerticesData('position');
+    expect(positions).not.toBeNull();
+    // 3 floats per star; the bundled Tycho-2 subset has ~71.4K (ticket: 65K+).
+    expect(positions!.length / 3).toBeGreaterThanOrEqual(65_000);
+  });
+
+  it('drives starfield camera follow from lateUpdate()', async () => {
+    const stage = new OrbitGameStage();
+    await stage.awake();
+    await stage.start();
+
+    const stars = stage.scene.getMeshByName('starfield')!;
+    // awake() already centered the shell; a frame with a moved camera must
+    // re-center it (lateUpdate → starfield.updateCamera).
+    // instanceof narrows Camera -> ArcRotateCamera so .radius is typed; a plain
+    // expect().toBeInstanceOf() would not narrow for TypeScript.
+    const active = stage.scene.activeCamera;
+    if (!(active instanceof ArcRotateCamera)) {
+      throw new Error('expected the stage ArcRotateCamera to be the active camera');
+    }
+    active.radius += 25;
+    await stage.lateUpdate(0.016);
+
+    expect(stars.position.length()).toBeGreaterThan(0);
+    expect(Vector3.Distance(stars.position, active.globalPosition)).toBeLessThan(1);
   });
 });

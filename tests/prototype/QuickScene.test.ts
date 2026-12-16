@@ -92,36 +92,7 @@ describe('QuickScene', () => {
     expect(light.position.equals(Vector3.Zero())).toBe(true);
   });
 
-  it('creates a starfield mesh with exactly starCount points', () => {
-    const scene = buildScene();
-    const stars = scene.getMeshByName('starfield');
-
-    expect(stars).toBeDefined();
-    const positions = stars!.getVerticesData('position');
-    expect(positions).not.toBeNull();
-    // 3 floats (x, y, z) per star point.
-    expect(positions!.length / 3).toBe(PROTOTYPE_CONSTANTS.starCount);
-
-    const material = stars?.material as StandardMaterial;
-    expect(material.pointsCloud).toBe(true);
-  });
-
-  it('places every star within the shell radii', () => {
-    const scene = buildScene();
-    const positions = scene.getMeshByName('starfield')!.getVerticesData('position')!;
-    const { starShellMin, starShellMax } = PROTOTYPE_CONSTANTS;
-
-    for (let i = 0; i < positions.length; i += 3) {
-      const distance = Math.hypot(positions[i], positions[i + 1], positions[i + 2]);
-      expect(distance).toBeGreaterThanOrEqual(starShellMin);
-      expect(distance).toBeLessThanOrEqual(starShellMax);
-    }
-  });
-
-  it('is deterministic — the seeded starfield is identical across scenes', () => {
-    const first = buildScene().getMeshByName('starfield')!.getVerticesData('position')!;
-    const second = buildScene().getMeshByName('starfield')!.getVerticesData('position')!;
-
-    expect(Array.from(first)).toEqual(Array.from(second));
-  });
+  // The prototype's placeholder starfield tests were removed in Phase 1.2 —
+  // the real starfield (src/planets/Starfield.ts) owns the 'starfield' mesh now
+  // and is covered by tests/planets/starfield.test.ts + OrbitGameStage.test.ts.
 });

@@ -1,13 +1,16 @@
 ---
-progress: 0
+progress: 1
+completeSubTasks: true
+assigned: Echo
 tags:
   - 'type:feature'
   - 'phase:1'
   - 'area:scene'
   - 'priority:high'
-assigned: Qwen
 created: 2026-11-24T03:29:16.050Z
-updated: 2026-12-09T19:00:00.317Z
+updated: 2026-12-16T02:18:13.822Z
+started: 2026-12-15T20:06:57.614Z
+completed: 2026-12-16T02:18:13.765Z
 ---
 
 # Phase 1.2: Implement Starfield (65K+ stars, two density levels)
@@ -65,17 +68,25 @@ Implement a starfield renderer with 65,000+ stars (dense) and 6,500+ stars (spar
 
 ## Sub-tasks
 
-- [ ] Define IStarfield interface with create, setDensity, updateCamera
-- [ ] Implement star data structure: position + magnitude-to-brightness mapping
-- [ ] Load/create star dataset (65K dense, 6.5K sparse)
-- [ ] Create BabylonJS point cloud with vertex colors for brightness
-- [ ] Implement density levels and depth sorting (brightest last)
-- [ ] Implement distance culling and camera follow
-- [ ] Write unit tests with ≥90% coverage including happy and sad paths
+- [x] Define IStarfield interface with create, setDensity, updateCamera
+- [x] Implement star data structure: position + magnitude-to-brightness mapping
+- [x] Load/create star dataset (65K dense, 6.5K sparse)
+- [x] Create BabylonJS point cloud with vertex colors for brightness
+- [x] Implement density levels and depth sorting (brightest last)
+- [x] Implement distance culling and camera follow
+- [x] Write unit tests with ≥90% coverage including happy and sad paths
 
 ## Relations
 
 - [depends-on phase-1-1-initialize-babylonjs-scene](phase-1-1-initialize-babylonjs-scene.md)
+
+## Comments
+
+- author: Echo
+  Implementation complete — all code gates green. Delivered: data/starfield/stars.csv (71,412 Tycho-2 stars, Vt ≤ 8.5; sparse = 6,789 at Vt ≤ 6.35 via magnitude filter), scripts/generate-star-catalog.mjs (npm run generate:stars; CfA mirror, deterministic output), src/planets/Starfield.ts (IStarfield + parser + data-driven magnitude→color mapping + index-buffer culling + skybox follow), tests/planets/starfield.test.ts (26 tests), placeholder starfield removed from QuickScene, OrbitGameStage wired via lateUpdate() override (setUpdateCallback is owned by StageManager — deviation documented in implementation_plan.md §4.3). Gates: 303/303 tests pass, 0 lint errors, tsc clean, Starfield.ts coverage 98.5% lines / 94.1% branches / 100% functions (ticket requires ≥90%). Remaining before Done: Kevin's browser visual gate (npm run dev — dense starfield, console setDensity('sparse') toggle, orbit for culling pops).
+- author: Echo
+  date: 2026-12-16T02:21:53.679Z
+  Done — Kevin's browser visual gate passed 2026-12-15: stars visible in scene with depth sorting and density levels. His note: stars render tiny/faint (uniform pointSize=2 + 0.2 brightness floor); that polish is explicitly deferred to phase-9-10-polish-starfield-rendering, where his feedback has been recorded with candidate tuning paths. All code gates were green before the visual check: 303/303 tests, 0 lint errors, tsc clean, Starfield.ts coverage 98.5% lines / 94.1% branches / 100% functions.
 
 ## History
 
@@ -89,4 +100,19 @@ Implement a starfield renderer with 65,000+ stars (dense) and 6,500+ stars (spar
   date: 2026-12-09T19:00:00.199Z
   fromColumn: Backlog
   toColumn: Ready
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-15T20:06:57.614Z
+  fromColumn: Ready
+  toColumn: In Progress
+  author: Kevin J. Duling
+- type: progress
+  date: 2026-12-15T23:49:47.784Z
+  fromProgress: 0
+  toProgress: 1
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-16T02:18:13.765Z
+  fromColumn: In Progress
+  toColumn: Done
   author: Kevin J. Duling

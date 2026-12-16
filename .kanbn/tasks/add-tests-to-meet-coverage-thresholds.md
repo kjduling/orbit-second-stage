@@ -29,6 +29,18 @@ Acceptance tests:
 
 - [relates-to phase-0-2-create-vitest-config-ts-with-coverage-thresholds](phase-0-2-create-vitest-config-ts-with-coverage-thresholds.md)
 
+## Comments
+
+- author: Echo
+  date: 2026-12-14T22:44:04.803Z
+  Repro probe (Echo): verifying explicit-path comment handling.
+- author: Echo
+  date: 2026-12-15T00:10:54.165Z
+  Verification (Echo): explicit-path comment works on the fixed build.
+- author: Echo
+  date: 2026-12-15T00:10:54.188Z
+  Verification (Echo): env-var resolution works.
+
 ## History
 
 - type: created
