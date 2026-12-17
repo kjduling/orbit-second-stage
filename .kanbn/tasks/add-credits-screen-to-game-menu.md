@@ -1,6 +1,7 @@
 ---
+progress: 0
 created: 2026-12-10T21:39:45.644Z
-updated: 2026-12-10T22:57:53.651Z
+updated: 2026-12-17T19:41:00.621Z
 tags:
   - Feature
   - Low
@@ -46,4 +47,9 @@ This is low-priority polish work that should be done when implementing the main 
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-17T19:41:00.558Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling

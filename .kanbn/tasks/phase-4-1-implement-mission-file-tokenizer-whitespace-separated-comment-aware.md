@@ -1,13 +1,13 @@
 ---
+progress: 0
 tags:
   - 'type:feature'
   - 'phase:4'
   - 'area:parsing'
   - 'priority:critical'
 assigned: Qwen
-progress: 0
 created: 2026-11-24T03:38:24.923Z
-updated: 2026-11-24T04:58:25.296Z
+updated: 2026-12-17T19:40:24.200Z
 ---
 
 # Phase 4.1: Implement mission file tokenizer (whitespace-separated, comment-aware)
@@ -83,4 +83,9 @@ Implement the mission file tokenizer — the first step in parsing `.msn` and `.
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-17T19:40:24.123Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling

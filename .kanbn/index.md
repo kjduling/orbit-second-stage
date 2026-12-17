@@ -13,7 +13,6 @@ completedColumns:
 - [phase-2-2-implement-arcade-flight-model](tasks/phase-2-2-implement-arcade-flight-model.md)
 - [phase-2-3-implement-ship-state-machine-with-shields-death-timer](tasks/phase-2-3-implement-ship-state-machine-with-shields-death-timer.md)
 - [phase-3-1-define-planet-data-structure-initial-solar-system-30-planets-moons](tasks/phase-3-1-define-planet-data-structure-initial-solar-system-30-planets-moons.md)
-- [phase-4-1-implement-mission-file-tokenizer-whitespace-separated-comment-aware](tasks/phase-4-1-implement-mission-file-tokenizer-whitespace-separated-comment-aware.md)
 - [phase-5-1-define-weapon-def-all-5-weapons-spare](tasks/phase-5-1-define-weapon-def-all-5-weapons-spare.md)
 - [phase-6-1-implement-target-entity-with-ai-strategy-system](tasks/phase-6-1-implement-target-entity-with-ai-strategy-system.md)
 - [phase-7-1-implement-iradar-circular-radar-overlay](tasks/phase-7-1-implement-iradar-circular-radar-overlay.md)
@@ -116,17 +115,23 @@ completedColumns:
 - [phase-12-10-implement-room-scale-room-scale-vr-boundary-support](tasks/phase-12-10-implement-room-scale-room-scale-vr-boundary-support.md)
 - [phase-12-11-implement-xrsession-persistence-save-restore-vr-session-state](tasks/phase-12-11-implement-xrsession-persistence-save-restore-vr-session-state.md)
 - [phase-10-11-support-dedicated-server-hosting-gslt-game-server-identity](tasks/phase-10-11-support-dedicated-server-hosting-gslt-game-server-identity.md)
-- [phase-13-1-redo-ship-station-and-artifact-models-replace-ph-placeholders](tasks/phase-13-1-redo-ship-station-and-artifact-models-replace-ph-placeholders.md)
 - [phase-13-2-upgrade-planet-moon-background-and-hud-textures-to-final-quality](tasks/phase-13-2-upgrade-planet-moon-background-and-hud-textures-to-final-quality.md)
 - [phase-13-3-replace-weapon-and-system-sound-effects-with-polished-audio](tasks/phase-13-3-replace-weapon-and-system-sound-effects-with-polished-audio.md)
 - [phase-13-4-replace-music-tracks-with-final-compositions](tasks/phase-13-4-replace-music-tracks-with-final-compositions.md)
-- [add-credits-screen-to-game-menu](tasks/add-credits-screen-to-game-menu.md)
 - [phase-9-10-polish-starfield-rendering-—-evaluate-thin-instances-for-per-star-sizes](tasks/phase-9-10-polish-starfield-rendering-—-evaluate-thin-instances-for-per-star-sizes.md)
-- [spike-interstellar-travel-architecture-for-second-stage-floating-origin-zone-streaming-seeded-systems](tasks/spike-interstellar-travel-architecture-for-second-stage-floating-origin-zone-streaming-seeded-systems.md)
-- [phase-1-4-load-and-render-original-ship-model-gltf-glb](tasks/phase-1-4-load-and-render-original-ship-model-gltf-glb.md)
 - [phase-8-1-implement-event-evaluator-all-trigger-types](tasks/phase-8-1-implement-event-evaluator-all-trigger-types.md)
 - [phase-6-8-implement-friendly-enemy-flagging-green-friendly-red-enemy](tasks/phase-6-8-implement-friendly-enemy-flagging-green-friendly-red-enemy.md)
 - [phase-6-7-implement-target-renderer-render-ai-targets-with-faction-colors](tasks/phase-6-7-implement-target-renderer-render-ai-targets-with-faction-colors.md)
+- [phase-3-8-setup-mercury-textured-sphere-with-nasa-appearance](tasks/phase-3-8-setup-mercury-textured-sphere-with-nasa-appearance.md)
+- [phase-3-9-setup-venus-textured-sphere-with-nasa-appearance](tasks/phase-3-9-setup-venus-textured-sphere-with-nasa-appearance.md)
+- [phase-3-10-setup-earth-textured-sphere-with-clouds-specular-and-night-lights](tasks/phase-3-10-setup-earth-textured-sphere-with-clouds-specular-and-night-lights.md)
+- [phase-3-11-setup-mars-textured-sphere-with-nasa-appearance](tasks/phase-3-11-setup-mars-textured-sphere-with-nasa-appearance.md)
+- [phase-3-12-setup-jupiter-textured-sphere-with-great-red-spot](tasks/phase-3-12-setup-jupiter-textured-sphere-with-great-red-spot.md)
+- [phase-3-13-setup-saturn-textured-sphere-with-rings](tasks/phase-3-13-setup-saturn-textured-sphere-with-rings.md)
+- [phase-3-14-setup-uranus-textured-sphere-with-nasa-appearance](tasks/phase-3-14-setup-uranus-textured-sphere-with-nasa-appearance.md)
+- [phase-3-15-setup-neptune-textured-sphere-with-nasa-appearance](tasks/phase-3-15-setup-neptune-textured-sphere-with-nasa-appearance.md)
+- [phase-3-16-source-missing-moon-textures-for-original-game-bodies](tasks/phase-3-16-source-missing-moon-textures-for-original-game-bodies.md)
+- [phase-3-17-setup-moon-and-major-moons-as-textured-spheres](tasks/phase-3-17-setup-moon-and-major-moons-as-textured-spheres.md)
 
 ## Ready
 
@@ -138,6 +143,11 @@ completedColumns:
 - [phase-1-5-implement-input-manager-keyboard-joystick-abstraction](tasks/phase-1-5-implement-input-manager-keyboard-joystick-abstraction.md)
 - [ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration](tasks/ecs-2-implement-archetype-—-component-type-bucketing-for-bulk-iteration.md)
 - [util-2-implement-game-loop-—-physics-render-decoupling-loop](tasks/util-2-implement-game-loop-—-physics-render-decoupling-loop.md)
+- [phase-1-4-load-and-render-original-ship-model-gltf-glb](tasks/phase-1-4-load-and-render-original-ship-model-gltf-glb.md)
+- [phase-4-1-implement-mission-file-tokenizer-whitespace-separated-comment-aware](tasks/phase-4-1-implement-mission-file-tokenizer-whitespace-separated-comment-aware.md)
+- [phase-13-1-redo-ship-station-and-artifact-models-replace-ph-placeholders](tasks/phase-13-1-redo-ship-station-and-artifact-models-replace-ph-placeholders.md)
+- [add-credits-screen-to-game-menu](tasks/add-credits-screen-to-game-menu.md)
+- [spike-interstellar-travel-architecture-for-second-stage-floating-origin-zone-streaming-seeded-systems](tasks/spike-interstellar-travel-architecture-for-second-stage-floating-origin-zone-streaming-seeded-systems.md)
 
 ## In Progress
 

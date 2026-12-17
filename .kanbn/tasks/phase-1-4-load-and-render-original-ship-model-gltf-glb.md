@@ -1,6 +1,7 @@
 ---
+progress: 0
 created: 2026-11-24T03:31:22.636Z
-updated: 2026-12-17T16:32:53.754Z
+updated: 2026-12-17T19:39:35.079Z
 assigned: Qwen
 tags:
   - 'type:feature'
@@ -85,4 +86,9 @@ Load and render an original ship model (GLTF/GLB) in the BabylonJS scene. The sh
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-17T19:39:35.009Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling

@@ -1,13 +1,13 @@
 ---
+progress: 0
 tags:
   - 'type:spike'
   - 'area:architecture'
   - 'priority:low'
   - 'stage:second-stage'
 assigned: Echo
-progress: 0
 created: 2026-12-16T22:48:55.079Z
-updated: 2026-12-16T22:49:35.800Z
+updated: 2026-12-17T19:41:18.100Z
 ---
 
 # Spike: Interstellar travel architecture for Second Stage (floating origin, zone streaming, seeded systems)
@@ -51,4 +51,9 @@ updated: 2026-12-16T22:49:35.800Z
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-17T19:41:18.037Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling

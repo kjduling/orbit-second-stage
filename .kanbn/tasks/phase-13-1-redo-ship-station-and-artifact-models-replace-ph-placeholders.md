@@ -1,12 +1,12 @@
 ---
+progress: 0
 tags:
   - 'phase:13'
   - 'type:feature'
   - 'priority:medium'
   - 'area:assets'
-progress: 0
 created: 2026-12-09T20:25:15.525Z
-updated: 2026-12-09T20:30:02.590Z
+updated: 2026-12-17T19:40:43.673Z
 ---
 
 # Phase 13.1: Redo ship, station, and artifact models (replace ph_ placeholders)
@@ -50,4 +50,9 @@ Replace all `ph_`-prefixed placeholder GLTF/GLB models from Phase 0.14 with fina
   column: Backlog
   fromProgress: 0
   toProgress: 0
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-17T19:40:43.590Z
+  fromColumn: Backlog
+  toColumn: Ready
   author: Kevin J. Duling
