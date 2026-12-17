@@ -1,14 +1,13 @@
 ---
+created: 2026-11-24T03:22:40.446Z
+updated: 2026-12-17T16:34:28.325Z
+assigned: Qwen
 progress: 1
-completeSubTasks: true
 tags:
   - 'type:feature'
   - 'phase:0'
   - 'area:parsing'
   - 'priority:high'
-assigned: Qwen
-created: 2026-11-24T03:22:40.446Z
-updated: 2026-12-12T05:45:09.218Z
 started: 2026-12-12T03:40:08.742Z
 completed: 2026-12-12T04:27:02.750Z
 ---
@@ -83,7 +82,7 @@ Create the mission directory structure and implement path resolution that select
 ## Relations
 
 - [depends-on phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config](phase-0-1-initialize-project-scaffolding-package-json-tsconfig-vite-config.md)
-- [depends-on phase-0-12-define-gamemode-enum-mode-selector-infrastructure](phase-0-12-define-gamemode-enum-mode-selector-infrastructure.md)
+- [depends-on phase-1-1-initialize-babylon-js-scene](phase-1-1-initialize-babylon-js-scene.md)
 
 ## Comments
 

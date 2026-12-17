@@ -1,7 +1,7 @@
 ---
-assigned: Qwen
-progress: 0
 created: 2026-12-04T23:37:14.470Z
+updated: 2026-12-17T16:40:13.341Z
+assigned: Qwen
 ---
 
 # Phase 6.8: Implement friendly/enemy flagging (green=friendly, red=enemy)
@@ -73,14 +73,8 @@ Implement the friendly/enemy flagging system: visual and gameplay distinction be
 ## Relations
 
 - [depends-on phase-6-1-implement-target-entity-with-ai-strategy-system](phase-6-1-implement-target-entity-with-ai-strategy-system.md)
-- [depends-on phase-5-1-define-weapondef-all-5-weapons-spare](phase-5-1-define-weapondef-all-5-weapons-spare.md)
-- [depends-on phase-6-7-implement-targetrenderer-render-ai-targets-with-faction-colors](phase-6-7-implement-targetrenderer-render-ai-targets-with-faction-colors.md)
-
-## Comments
-
-- author: Qwen
-  date: 2026-12-04T00:00:00.000Z
-  
+- [depends-on phase-5-1-define-weapon-def-all-5-weapons-spare](phase-5-1-define-weapon-def-all-5-weapons-spare.md)
+- [depends-on phase-6-7-implement-target-renderer-render-ai-targets-with-faction-colors](phase-6-7-implement-target-renderer-render-ai-targets-with-faction-colors.md)
 
 ## History
 

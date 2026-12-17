@@ -78,7 +78,7 @@ Implement a starfield renderer with 65,000+ stars (dense) and 6,500+ stars (spar
 
 ## Relations
 
-- [depends-on phase-1-1-initialize-babylonjs-scene](phase-1-1-initialize-babylonjs-scene.md)
+- [depends-on phase-1-1-initialize-babylon-js-scene](phase-1-1-initialize-babylon-js-scene.md)
 
 ## Comments
 

@@ -69,7 +69,7 @@ Implement the Sit1-4 AI strategies: targets maintain position relative to a refe
 ## Relations
 
 - [depends-on phase-6-1-implement-target-entity-with-ai-strategy-system](phase-6-1-implement-target-entity-with-ai-strategy-system.md)
-- [depends-on phase-5-1-define-weapondef-all-5-weapons-spare](phase-5-1-define-weapondef-all-5-weapons-spare.md)
+- [depends-on phase-5-1-define-weapon-def-all-5-weapons-spare](phase-5-1-define-weapon-def-all-5-weapons-spare.md)
 - [depends-on phase-6-2-implement-aimovement-primitives-sit-hunt-flee](phase-6-2-implement-aimovement-primitives-sit-hunt-flee.md)
 
 ## Comments

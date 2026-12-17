@@ -1,13 +1,12 @@
 ---
+created: 2026-11-24T03:43:01.048Z
+updated: 2026-12-17T16:38:10.709Z
+assigned: Qwen
 tags:
   - 'type:feature'
   - 'phase:8'
   - 'area:events'
   - 'priority:critical'
-assigned: Qwen
-progress: 0
-created: 2026-11-24T03:43:01.048Z
-updated: 2026-12-02T01:52:21.747Z
 ---
 
 # Phase 8.1: Implement EventEvaluator (all trigger types)
@@ -99,7 +98,7 @@ Implement the EventEvaluator — evaluates all trigger types every frame to chec
 ## Relations
 
 - [depends-on phase-4-1-implement-mission-file-tokenizer-whitespace-separated-comment-aware](phase-4-1-implement-mission-file-tokenizer-whitespace-separated-comment-aware.md)
-- [depends-on phase-5-1-define-weapondef-all-5-weapons-spare](phase-5-1-define-weapondef-all-5-weapons-spare.md)
+- [depends-on phase-1-1-initialize-babylon-js-scene](phase-1-1-initialize-babylon-js-scene.md)
 - [depends-on phase-6-1-implement-target-entity-with-ai-strategy-system](phase-6-1-implement-target-entity-with-ai-strategy-system.md)
 - [depends-on phase-7-1-implement-iradar-circular-radar-overlay](phase-7-1-implement-iradar-circular-radar-overlay.md)
 

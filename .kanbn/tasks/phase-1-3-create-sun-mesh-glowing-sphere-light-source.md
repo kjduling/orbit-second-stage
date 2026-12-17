@@ -61,7 +61,7 @@ Create a glowing sun sphere at the origin of the solar system. The sun serves as
 
 ## Relations
 
-- [depends-on phase-1-1-initialize-babylonjs-scene](phase-1-1-initialize-babylonjs-scene.md)
+- [depends-on phase-1-1-initialize-babylon-js-scene](phase-1-1-initialize-babylon-js-scene.md)
 
 ## Comments
 

@@ -33,10 +33,6 @@ The project has been defined as object-oriented, Babylon.js, Vite, Vitest, JSDoc
 - [x] Update project structure description to reflect ECS organization
 - [x] Verify all existing class descriptions align with ECS principles
 
-## Relations
-
-- [relates-to implementation_plan.md](implementation_plan.md.md)
-
 ## History
 
 - type: created

@@ -9,7 +9,6 @@ completedColumns:
 
 ## Backlog
 
-- [phase-1-4-load-and-render-original-ship-model-gltf-glb](tasks/phase-1-4-load-and-render-original-ship-model-gltf-glb.md)
 - [phase-2-1-implement-flight-model-base-interface-newtonian-impl](tasks/phase-2-1-implement-flight-model-base-interface-newtonian-impl.md)
 - [phase-2-2-implement-arcade-flight-model](tasks/phase-2-2-implement-arcade-flight-model.md)
 - [phase-2-3-implement-ship-state-machine-with-shields-death-timer](tasks/phase-2-3-implement-ship-state-machine-with-shields-death-timer.md)
@@ -18,7 +17,6 @@ completedColumns:
 - [phase-5-1-define-weapon-def-all-5-weapons-spare](tasks/phase-5-1-define-weapon-def-all-5-weapons-spare.md)
 - [phase-6-1-implement-target-entity-with-ai-strategy-system](tasks/phase-6-1-implement-target-entity-with-ai-strategy-system.md)
 - [phase-7-1-implement-iradar-circular-radar-overlay](tasks/phase-7-1-implement-iradar-circular-radar-overlay.md)
-- [phase-8-1-implement-event-evaluator-all-trigger-types](tasks/phase-8-1-implement-event-evaluator-all-trigger-types.md)
 - [phase-9-1-implement-local-save-manager-sp-save-load](tasks/phase-9-1-implement-local-save-manager-sp-save-load.md)
 - [phase-10-1-define-inetwork-layer-interface-spnetwork-layer-no-op](tasks/phase-10-1-define-inetwork-layer-interface-spnetwork-layer-no-op.md)
 - [phase-11-1-configure-electron-production-build](tasks/phase-11-1-configure-electron-production-build.md)
@@ -65,8 +63,6 @@ completedColumns:
 - [phase-6-4-implement-sit1-4-strategies](tasks/phase-6-4-implement-sit1-4-strategies.md)
 - [phase-6-5-implement-hunt1-4-strategies](tasks/phase-6-5-implement-hunt1-4-strategies.md)
 - [phase-6-6-implement-target-manager-spawn-destroy-targets](tasks/phase-6-6-implement-target-manager-spawn-destroy-targets.md)
-- [phase-6-7-implement-target-renderer-render-ai-targets-with-faction-colors](tasks/phase-6-7-implement-target-renderer-render-ai-targets-with-faction-colors.md)
-- [phase-6-8-implement-friendly-enemy-flagging-green-friendly-red-enemy](tasks/phase-6-8-implement-friendly-enemy-flagging-green-friendly-red-enemy.md)
 - [phase-7-2-implement-shield-bar-left-right-shield-indicators](tasks/phase-7-2-implement-shield-bar-left-right-shield-indicators.md)
 - [phase-7-3-implement-crosshair-center-screen-changes-with-target-lock](tasks/phase-7-3-implement-crosshair-center-screen-changes-with-target-lock.md)
 - [phase-7-4-implement-status-message-scrollable-text-messages](tasks/phase-7-4-implement-status-message-scrollable-text-messages.md)
@@ -127,6 +123,10 @@ completedColumns:
 - [add-credits-screen-to-game-menu](tasks/add-credits-screen-to-game-menu.md)
 - [phase-9-10-polish-starfield-rendering-—-evaluate-thin-instances-for-per-star-sizes](tasks/phase-9-10-polish-starfield-rendering-—-evaluate-thin-instances-for-per-star-sizes.md)
 - [spike-interstellar-travel-architecture-for-second-stage-floating-origin-zone-streaming-seeded-systems](tasks/spike-interstellar-travel-architecture-for-second-stage-floating-origin-zone-streaming-seeded-systems.md)
+- [phase-1-4-load-and-render-original-ship-model-gltf-glb](tasks/phase-1-4-load-and-render-original-ship-model-gltf-glb.md)
+- [phase-8-1-implement-event-evaluator-all-trigger-types](tasks/phase-8-1-implement-event-evaluator-all-trigger-types.md)
+- [phase-6-8-implement-friendly-enemy-flagging-green-friendly-red-enemy](tasks/phase-6-8-implement-friendly-enemy-flagging-green-friendly-red-enemy.md)
+- [phase-6-7-implement-target-renderer-render-ai-targets-with-faction-colors](tasks/phase-6-7-implement-target-renderer-render-ai-targets-with-faction-colors.md)
 
 ## Ready
 
@@ -165,10 +165,10 @@ completedColumns:
 - [phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay](tasks/phase-0-19-integrate-steamworks-js-for-electron-lobby-sdr-overlay.md)
 - [phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts](tasks/phase-0-14-create-gltf-glb-models-for-ships-stations-artifacts.md)
 - [phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket](tasks/phase-0-18-scaffold-relay-server-with-dual-transport-steam-sdr-web-socket.md)
-- [phase-0-13-create-mission-directory-structure-mission-loader-path-resolution](tasks/phase-0-13-create-mission-directory-structure-mission-loader-path-resolution.md)
 - [phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients](tasks/phase-0-20-implement-steam-open-id-2-0-auth-flow-for-browser-clients.md)
 - [phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list](tasks/phase-0-21-implement-server-discovery-via-igame-servers-service-get-server-list.md)
 - [add-tests-to-meet-coverage-thresholds](tasks/add-tests-to-meet-coverage-thresholds.md)
 - [phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen](tasks/phase-1-0-quick-visual-prototype-—-sun-planets-ship-wireframe-on-screen.md)
 - [phase-1-2-implement-starfield-65-k-stars-two-density-levels](tasks/phase-1-2-implement-starfield-65-k-stars-two-density-levels.md)
 - [phase-1-3-create-sun-mesh-glowing-sphere-light-source](tasks/phase-1-3-create-sun-mesh-glowing-sphere-light-source.md)
+- [phase-0-13-create-mission-directory-structure-mission-loader-path-resolution](tasks/phase-0-13-create-mission-directory-structure-mission-loader-path-resolution.md)

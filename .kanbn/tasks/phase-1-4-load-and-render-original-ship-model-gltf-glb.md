@@ -1,13 +1,12 @@
 ---
+created: 2026-11-24T03:31:22.636Z
+updated: 2026-12-17T16:32:53.754Z
+assigned: Qwen
 tags:
   - 'type:feature'
   - 'phase:1'
   - 'area:assets'
   - 'priority:high'
-assigned: Qwen
-progress: 0
-created: 2026-11-24T03:31:22.636Z
-updated: 2026-12-02T00:49:48.861Z
 ---
 
 # Phase 1.4: Load and render original ship model (GLTF/GLB)
@@ -77,7 +76,7 @@ Load and render an original ship model (GLTF/GLB) in the BabylonJS scene. The sh
 ## Relations
 
 - [depends-on phase-0-14-0-17-source-create-all-original-game-assets-models-textures-sounds-music](phase-0-14-0-17-source-create-all-original-game-assets-models-textures-sounds-music.md)
-- [depends-on phase-1-1-initialize-babylonjs-scene](phase-1-1-initialize-babylonjs-scene.md)
+- [depends-on phase-1-1-initialize-babylon-js-scene](phase-1-1-initialize-babylon-js-scene.md)
 
 ## History
 
