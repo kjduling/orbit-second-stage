@@ -1,8 +1,8 @@
-# Implementation Plan — Phase 1.2: Starfield (65K+ stars, two density levels)
+# Implementation Plan — Phase 1.3: Sun mesh (glowing sphere, light source)
 
-**Ticket:** `phase-1-2-implement-starfield-65-k-stars-two-density-levels` (Ready column)
-**Status:** DONE — all code gates green (303 tests, 0 lint errors, tsc clean, Starfield.ts coverage 98.5% lines / 94.1% branches) and Kevin's browser visual gate passed 2026-12-15: stars visible; noted as tiny/faint (uniform pointSize=2 + 0.2 brightness floor), deferred to ticket `phase-9-10-polish-starfield-rendering-…` with feedback recorded there
-**Supersedes:** the Phase 1.0 plan that previously occupied this file (completed 2026-12-14; ticket in Done, code in `src/prototype/QuickScene.ts`).
+**Ticket:** `phase-1-3-create-sun-mesh-glowing-sphere-light-source` (Ready column, assigned Qwen → reassign Echo)
+**Status:** PLANNED — awaiting Kevin's go-ahead
+**Supersedes:** the Phase 1.2 starfield plan that previously occupied this file (DONE 2026-12-15; ticket closed, code in `src/planets/Starfield.ts`).
 
 ---
 
@@ -10,246 +10,267 @@
 
 ### 1.1 Goal
 
-Replace the prototype's 500-point placeholder starfield with a production starfield: **71,644 real stars** (Tycho-2 catalog subset, Vt ≤ 8.5) rendered as colored points with magnitude→brightness mapping, two density levels (**dense = all ~71.6K**, **sparse = brightest ~6.5K via magnitude filter**), behind-camera culling, and camera-follow — delivered as `src/planets/Starfield.ts` behind an `IStarfield` interface.
+Replace the prototype's flat-yellow placeholder sun with a production **Sun**: a textured, glowing sphere at the origin plus the scene's primary PointLight — built as real production code (`src/planets/Sun.ts`), *not* an extension of the throwaway `QuickScene.ts`.
 
-### 1.2 Context & decisions (investigated 2026-12-15)
+### 1.2 The scale question, resolved (Kevin's concern + original-source research)
 
-- **Data source — RESOLVED (Kevin's call + verification):** the GDD's "Raul Alonso's ssystem stellar database" is **not publicly available** (GitHub search: 0 results; this closes the open question in `design/gap_analysis.md` §4.6). Kevin chose a **real catalog file**: we bundle a **Tycho-2 subset** (VizieR I/259) filtered to Vt ≤ 8.5.
-  - **Verified live against the VizieR CfA Harvard mirror** (`https://vizier.cfa.harvard.edu/viz-bin/asu-tsv` — the CDS Strasbourg main site is degraded by a cybersecurity incident as of Nov 2026; mirrors are listed on the VizieR home page):
-    - Tycho-2 total: **2,558,697 stars**
-    - Vt ≤ 8.5 → **71,644 stars** (satisfies "65K+")
-    - Vt ≤ 8.0 → 42,101 (too few); cumulative counts: Vt ≤ 6.0 → 4,659; Vt ≤ 6.5 → 8,099
-  - Catalog columns used: `RAJ2000`, `DEJ2000`, `VTmag`. Correct query source is `-source=I/259` (the bare catalog id — `I/259/tycho2` returns "Table does not exist").
-- **Sparse density = magnitude filter, NOT row subsampling (Kevin's call):** instead of reading every Nth row, sparse mode keeps only stars brighter than a cutoff magnitude (~Vt ≤ 6.35 → ≈6,500 stars; the generator script computes the exact cutoff). This matches the original game's intent (fewer, brighter stars) and falls out naturally from sorting.
-- **Depth sorting "brightest last":** stars are stored sorted by magnitude **descending** (dimmest first → brightest last in draw order). Points render in index-buffer order, so this is free — and it makes the sparse set a **contiguous suffix** of the array (dense = whole buffer, sparse = tail), so `setDensity` is just an index-range change.
-- **Rendering approach — verified in Babylon 9 source:** a raw custom `Mesh` with `VertexData.colors` + `StandardMaterial { pointsCloud = true, disableLighting = true, emissiveColor = white }` gives per-star colors: `node_modules/@babylonjs/core/Shaders/default.fragment.js` line 266 computes `finalDiffuse = clamp(diffuseBase*diffuseColor + emissiveColor + vAmbientColor, 0, 1) * baseColor.rgb`, and `baseColor.rgb *= vColor.rgb` (line 141) — vertex colors multiply into the emissive-only path. **No `PointsCloudSystem` needed** (it lives at `@babylonjs/core/Particles/pointsCloudSystem` and would fight us over index-buffer control); a raw mesh keeps full control over ordering and culling, matching the pattern already proven in `QuickScene.ts`.
-- **Catalog loading = Vite `?raw` import:** `import catalogRaw from '../../data/starfield/stars.csv?raw'` bundles the ~1.7 MB CSV text into the JS bundle — works identically in web (`vite dev/build`), Electron (`file://` — no fetch-path issues), and vitest (vite-node handles `?raw`). Typed by `vite/client`, already referenced in `src/vite-env.d.ts`. Parsing happens once at startup (~71K line split ≈ few ms).
-- **Culling = index-buffer updates:** stars live on a skybox shell centered on the camera (`updateCamera` re-centers → "infinite distance"). Each camera change, a pure function computes which star directions fall inside a generous view cone (camera FOV + margin) and the mesh's index buffer is updated to draw only those. Points render in index order, preserving brightest-last. ~71K dot products per camera *change* (throttled by epsilon) is trivial CPU cost.
-- **Integration:** Phase 1.0 always intended this swap (old plan §9: "65K-star two-density starfield → Phase 1.2"). `createStarfield()` comes out of `QuickScene.ts`; `OrbitGameStage` creates the real starfield and drives `updateCamera` through the existing `Stage.setUpdateCallback()` hook (`packages/engine/src/Stage.ts` / wired by `StageManager` via `scene.onBeforeRenderObservable`).
-- **Y-up mapping:** Babylon is Y-up (gap_analysis §3.5); equatorial (RA, Dec) maps to a Y-up unit sphere — Dec → latitude, RA → longitude around Y.
+**The ticket's "radius ~500 game units" is wrong and must be corrected.** It collides with everything else in the codebase: planets sit at 20–150 units, the starfield shell radius is 500 (`Starfield.ts` `STARFIELD_CONSTANTS.shellRadius`), and the camera's `upperRadiusLimit` is 500. A radius-500 sun would swallow the entire solar system.
 
-### 1.3 Scope boundary
+**Kevin's decision (2026-12-16): semi-realistic scale** — introduce a documented km→units scale like the original game's, with compressed-but-proportional distances. Research into the original Orbit C source (`~/Dev/orbit`) shows exactly how Steve Belczyk did it:
 
-Density *switching UI* (settings menu / the original `starfield` pref 0=sparse/2=dense) is **out of scope** — this ticket delivers the `setDensity()` API; the settings phase wires it up. Default density: `'dense'`. No textures, no per-star point sizes (see §8 limitations), no real stellar colors (B–V indexing is a later polish item — task 9.10 "Polish starfield rendering" already exists for that).
+- **Two conversion scales** (`~/Dev/orbit/src/orbit.h:911-912`):
+  - `KM_TO_UNITS1 = 6000.0` — for **radii**: `units = km / 6000`. Sun radius = 696,000 km → **116 units**; Earth = 6,371 km → 1.06 units.
+  - `KM_TO_UNITS2 = 0.006` — for **distances**: `units = (millions of km) / 0.006`.
+- **The original compressed distances too** (`~/Dev/orbit/src/planet.c:373-636`, gated by a `realdistances` flag that defaults to 0/off, settable only via a network mission flag `FLAG_REALDISTANCES` in `client.c:952`). Compressed values are hand-tuned round numbers, roughly 1/10 of real for inner planets and more aggressive for outer ones:
+
+  | Body   | Real (M km) | Compressed (M km) | Compressed units (/0.006) |
+  | ------ | ----------- | ----------------- | ------------------------- |
+  | Mercury| 57.9 *      | 5.79              | 965                       |
+  | Venus  | 108.2       | 10.82             | 1,803                     |
+  | Earth  | 149.6       | 14.96             | 2,493                     |
+  | Mars   | 227.9       | 22.79             | 3,798                     |
+  | Jupiter| 778.4       | 50.0              | 8,333                     |
+  | Saturn | 1,427       | 75.0              | 12,500                    |
+  | Uranus | 2,871       | 100.0             | 16,667                    |
+  | Neptune| 4,498       | 125.0             | 20,833                    |
+
+  \* The original source has `50.79` for Mercury's real distance (`planet.c:373`) — an apparent digit transposition of 57.9; we use the correct 57.9.
+- **Moons always use real distances** in the original regardless of the flag (e.g., Moon 0.3844 M km → 64 units) — out of scope for 1.3 but the table shape supports it.
+- So "realistic distances" in the strict sense were never on the table — not in our GDD, not in the original game. At true scale the Sun is a 0.5° dot from Earth and planets are invisible; the original compensated with distance-based LOD (spheres near, colored points far — `design/Orbit.md` §6.2). The compressed table preserves *proportional readability*: Sun radius 116 vs Mercury orbit 965 ≈ 12% — the sun is big and present without eating the inner system.
+
+**Consequences for existing constants** (all get touched in this ticket):
+- Camera `upperRadiusLimit` 500 → **25,000** (frames compressed Neptune at 20,833).
+- Camera default `maxZ` (10,000 in Babylon) would **clip Neptune** — must be raised explicitly to 200,000.
+- Camera initial radius 180 → **~400** (dramatic close view of the glowing sun; the whole-system view is a zoom-out away).
+- Camera `lowerRadiusLimit` 20 → **130** (stay outside the sun's 116-unit surface).
+- Starfield `shellRadius` 500: **unchanged** — it's a camera-following sky shell, scale-independent. (Noted follow-up: if stars ever visually interfere with planets at the new scale, that's ticket 9.10 polish territory.)
+
+### 1.3 The sun texture & brightness (Kevin: "we definitely want it to appear bright")
+
+- **Texture exists:** `public/textures/2k_sun.jpg` (822 KB) and `8k_sun.jpg` (3.7 MB) from the Phase 0.15 asset drop. We use the **2k** — the 8k is wasted memory for a sphere that's rarely fullscreen. Loaded as a relative URL `'textures/2k_sun.jpg'`, which resolves correctly in all three runtimes: Vite dev (serves `public/` at root), web build (`dist/textures/` already exists — `public/` is copied), and Electron (`electron/main.ts:80` loads `index.html` via `loadFile` with Vite `base: './'`; Babylon loads image textures through an `<img>` element, which works under `file://` with relative paths).
+- **Brightness = emissive texture + GlowLayer bloom.** The original drew the sun *unlit and flat* (`planet.c:204-247`: `glDisable(GL_LIGHTING)`, solid color `(0.8, 0.8, 0.6)`, no texture — `ReadPlanetTexture` special-cases planet 0 to skip loading). Kevin explicitly wants better: textured **and** bright. Plan: `StandardMaterial` with `emissiveTexture` = sun jpg, `emissiveColor` white, `disableLighting = true` (sun glows on its own — same pattern the prototype and starfield already use), plus a Babylon **`GlowLayer`** (intensity ~1.5) restricted to the sun mesh via `includedOnlyMeshes`. GlowLayer blooms emissive pixels into a soft halo — this is what reads as "bright" on screen. (Alternative considered: `DefaultRenderingPipeline` HDR+bloom — prettier but heavier and affects the whole scene; GlowLayer is the ticket's "emissive glow" flavor and stays local. Revisit in 9.10 polish if desired.)
+- **GlowLayer exclusion matters:** prototype planets carry a 15% emissive floor (`QuickScene.ts:92`) — without `includedOnlyMeshes = [sun]`, *every planet would bloom too*.
+
+### 1.4 QuickScene is throwaway (Kevin, 2026-12-16)
+
+`QuickScene.ts` was Phase 1.0 eye-candy only and will not be kept. This ticket follows the **Phase 1.2 pattern**: the placeholder sun/light come *out* of `QuickScene.ts`, production versions move into `src/planets/`. Because the new scale changes orbit distances by ~15-140×, `PLANET_SPECS` distances are rescaled to the compressed table so the scene stays coherent until Phase 3.2 (`PlanetRenderer`, real-scale planets + LOD) replaces them entirely. Planet *radii* stay as-is (exaggerated placeholders — true-scale Earth is 1.06 units, invisible at system range; that's a Phase 3.2 problem with the original's LOD-point solution).
+
+### 1.5 Scope boundary
+
+- **In:** `SolarScale` module (constants + pure converters), `Sun` class + `ISun` interface + factory, GlowLayer, PointLight, QuickScene sun removal + planet distance rescale, OrbitGameStage wiring + camera limit fixes, tests.
+- **Out:** the `realdistances` toggle UI (data tables include real values; wiring is a later settings/mission phase), moons/rings/orbit lines, planet textures & LOD (Phase 3.2/3.5), starfield shell changes, sun corona/shader effects (9.10 polish).
 
 ---
 
 ## 2. Types
 
-All in `src/planets/Starfield.ts`:
+All in `src/planets/SolarScale.ts` and `src/planets/Sun.ts`:
 
 ```typescript
-/** Density level for the starfield (original game: starfield pref 0=sparse, 2=dense). */
-export type StarDensity = 'sparse' | 'dense';
+// src/planets/SolarScale.ts
 
-/** One catalog star. Magnitude is apparent visual magnitude (smaller = brighter). */
-export interface StarRecord {
-  /** Right ascension, degrees [0, 360), J2000. */
-  raDeg: number;
-  /** Declination, degrees [-90, 90], J2000. */
-  decDeg: number;
-  /** Apparent visual magnitude, clamped to [MAG_MIN, MAG_MAX] on parse. */
-  magnitude: number;
+/** Distance mode: 'compressed' (default, original game's realdistances=0) or 'real'. */
+export type DistanceMode = 'compressed' | 'real';
+
+/** Solar-system scale constants ported from the original Orbit C source. */
+export const SOLAR_SCALE = {
+  /** Radii: units = km / KM_TO_UNITS1. Original: ~/Dev/orbit/src/orbit.h:911. */
+  kmToUnits1: 6000,
+  /** Distances: units = (millions of km) / KM_TO_UNITS2. Original: orbit.h:912. */
+  kmToUnits2: 0.006,
+  /** Sun radius in km (IAU nominal solar radius, rounded as in planet.c:362). */
+  sunRadiusKm: 696_000,
+} as const;
+
+/** One body's distance entry: real & compressed semi-major axis in millions of km. */
+export interface BodyDistance {
+  realMillionKm: number;
+  compressedMillionKm: number;
 }
 
-/** Public contract (design/implementation_plan_v1.md §5.2 + dispose/count for lifecycle & tests). */
-export interface IStarfield {
-  /** Build the star mesh + material into the scene and apply the initial density. */
+/** Compressed/real orbital distances for the 8 planets, keyed by name. */
+export const PLANET_DISTANCES: Readonly<Record<string, BodyDistance>> = {
+  mercury: { realMillionKm: 57.9,  compressedMillionKm: 5.79 },
+  venus:   { realMillionKm: 108.2, compressedMillionKm: 10.82 },
+  earth:   { realMillionKm: 149.6, compressedMillionKm: 14.96 },
+  mars:    { realMillionKm: 227.9, compressedMillionKm: 22.79 },
+  jupiter: { realMillionKm: 778.4, compressedMillionKm: 50.0 },
+  saturn:  { realMillionKm: 1427,  compressedMillionKm: 75.0 },
+  uranus:  { realMillionKm: 2871,  compressedMillionKm: 100.0 },
+  neptune: { realMillionKm: 4498,  compressedMillionKm: 125.0 },
+};
+
+// src/planets/Sun.ts
+
+/** Public contract (mirrors IStarfield's shape from design/implementation_plan_v1.md §5.2). */
+export interface ISun {
+  /** Build sun mesh + material + point light (+ glow layer) into the scene. */
   create(scene: Scene): void;
-  /** Switch between sparse (brightest ~6.5K) and dense (all ~71.6K) stars. */
-  setDensity(density: StarDensity): void;
-  /** Re-center the shell on the camera and refresh frustum culling. Call per frame. */
-  updateCamera(camera: Camera): void;
-  /** Number of candidate stars for the current density (before culling). */
-  readonly starCount: number;
+  /** The sun sphere mesh (null before create()). */
+  readonly mesh: Mesh | null;
+  /** The sun's PointLight (null before create()). */
+  readonly light: PointLight | null;
   dispose(): void;
 }
 
-/** Tunable constants, exported for tests. Values from generator run (see §3). */
-export const STARFIELD_CONSTANTS = {
-  /** Catalog magnitude ceiling — dense set is Vt ≤ this. */
-  denseMagnitudeMax: 8.5,
-  /** Sparse cutoff — stars brighter than this are kept in sparse mode (~6.5K). */
-  sparseMagnitudeMax: 6.35, // exact value emitted by the generator script
-  /** Magnitude clamp range for invalid input (sad-path requirement). */
-  magnitudeMin: 0,
-  magnitudeMax: 8.5,
-  /** Radius of the skybox shell the star directions are projected onto (game units). */
-  shellRadius: 500,
-  /** GL point size (uniform — brightness is carried by vertex color, §4.2). */
-  pointSize: 2,
-  /** Extra cone half-angle (radians) added to camera FOV before culling, to avoid edge popping. */
-  cullMarginRad: Math.PI / 12, // 15°
+/** Tunable constants, exported for tests. */
+export const SUN_CONSTANTS = {
+  /** Equirectangular sun texture (public/textures, Phase 0.15 asset drop). */
+  textureUrl: 'textures/2k_sun.jpg',
+  /** Sphere tessellation — smooth limb at close camera range. */
+  segments: 64,
+  /** GlowLayer bloom strength for the "definitely bright" halo. */
+  glowIntensity: 1.5,
+  /** PointLight intensity (tuned at the browser visual gate). */
+  lightIntensity: 3,
+  /** PointLight range in units; covers compressed Neptune (20,833) with margin. */
+  lightRange: 30_000,
 } as const;
 ```
 
-Mesh naming convention (asserted by tests): `starfield` (same name the prototype used — `tests/OrbitGameStage.test.ts`'s existence assertion keeps passing), material `starfieldMaterial`.
+Mesh/light naming convention (asserted by tests): mesh `sun`, material `sunMaterial`, light `sunLight`, glow layer `sunGlowLayer` — same names the prototype used, so existing name-based assertions keep passing where applicable.
 
 ---
 
 ## 3. Files
 
-| File                                 | Action     | Purpose                                                                                                                                                                                                                                                    |
-| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/generate-star-catalog.mjs`  | **Create** | One-time dev script: downloads Tycho-2 (RAJ2000, DEJ2000, VTmag) from the VizieR CfA mirror, filters Vt ≤ 8.5, computes the sparse cutoff (~6.5K brightest), writes `data/starfield/stars.csv` with a provenance header. Re-runnable; output is committed. |
-| `data/starfield/stars.csv`           | **Create** | Committed catalog: ~71,644 rows, `ra_deg,dec_deg,vtmag`, `#` comment header (source, retrieval date, cutoffs). ~1.7 MB.                                                                                                                                    |
-| `src/planets/Starfield.ts`           | **Create** | `IStarfield`, parser, magnitude→color/brightness mapping, culling math, `Starfield` class + `createStarfield()` factory. Ticket deliverable.                                                                                                               |
-| `tests/planets/starfield.test.ts`    | **Create** | Ticket deliverable: happy + sad paths per §6, ≥90% coverage of `src/planets/**`.                                                                                                                                                                           |
-| `src/prototype/QuickScene.ts`        | **Edit**   | Remove `createStarfield()`, `STARFIELD_SEED`, and the `starCount`/`starShellMin`/`starShellMax` constants (Phase 1.2 replaces the placeholder by design).                                                                                                  |
-| `tests/prototype/QuickScene.test.ts` | **Edit**   | Remove the three starfield tests ("exactly starCount points", "shell radii", "deterministic"); keep the rest untouched.                                                                                                                                    |
-| `src/Stages/OrbitGameStage.ts`       | **Edit**   | Create the real starfield after `createQuickScene()`; drive `updateCamera(camera)` via `this.setUpdateCallback(...)` (existing engine hook).                                                                                                               |
-| `tests/OrbitGameStage.test.ts`       | **Edit**   | Extend the prototype-scene test: `starfield` mesh exists with ~71,644 vertices (dense default) instead of relying on the 500-point placeholder.                                                                                                            |
+| File | Action | Purpose |
+| ---- | ------ | ------- |
+| `src/planets/SolarScale.ts` | **Create** | Documented km→units scale ported from the original C source: constants, planet distance table (real + compressed), pure converter functions. The single source of truth every later phase (3.2 PlanetRenderer, missions, weapons ranges) builds on. |
+| `src/planets/Sun.ts` | **Create** | `ISun`, `SUN_CONSTANTS`, `Sun` class + `createSun()` factory: textured emissive sphere at origin, GlowLayer bloom, PointLight. Ticket deliverable. |
+| `tests/planets/solar-scale.test.ts` | **Create** | Pure-function tests for the scale module (ticket matrix §6). |
+| `tests/planets/sun.test.ts` | **Create** | Happy + sad path tests for the Sun under NullEngine (ticket mandates both despite its "N/A" line). |
+| `src/prototype/QuickScene.ts` | **Edit** | Remove `createSun()` and `createSunLight()`; drop `sunRadius`/`sunColorHex` from `PROTOTYPE_CONSTANTS`; rescale `PLANET_SPECS` distances to `SOLAR_SCALE` compressed units (radii unchanged as placeholders). Phase 1.2 pattern: placeholder out, production code in. |
+| `tests/prototype/QuickScene.test.ts` | **Edit** | Remove the two sun tests; update any distance-layout assertions to the rescaled values. |
+| `src/Stages/OrbitGameStage.ts` | **Edit** | Create the real Sun after `createQuickScene()`; dispose it in `dispose()`. Camera fixes: `upperRadiusLimit` 25,000, `lowerRadiusLimit` 130, initial radius ~400, explicit `maxZ = 200_000` (Babylon default 10,000 clips Neptune at 20,833). |
+| `tests/OrbitGameStage.test.ts` | **Edit** | Assert the production sun mesh exists (name `sun`, position origin) alongside existing starfield assertions. |
 
-No files deleted. No new npm packages. No config changes (`vitest.config.ts` already includes `tests/**` and covers `src/**`; `scripts/**` is in coverage include but `.mjs` scripts aren't imported by tests — same situation as existing `scripts/*.mjs`, acceptable).
+No files deleted. No new npm packages. No config changes. `public/textures/2k_sun.jpg` already committed — nothing to add there.
 
 ---
 
 ## 4. Functions & Classes
 
-### 4.1 `scripts/generate-star-catalog.mjs` (new)
+### 4.1 `src/planets/SolarScale.ts` (new)
 
-- Fetches `https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I/259&-out.max=9999999&-out=RAJ2000,DEJ2000,VTmag` (single request; CDS main site is down — mirror is documented on the VizieR home page; script comments record fallback mirrors: IDIA, NAOJ, China-VO).
-- Skips `#` comment lines; filters `VTmag ≤ 8.5`; drops rows with non-numeric fields.
-- Computes `sparseMagnitudeMax`: the smallest 0.05-magnitude grid value whose cumulative count ≥ 6,500 (from verified data: between 6.0→4,659 and 6.5→8,099, expected ≈6.35).
-- Writes `data/starfield/stars.csv`: `#` provenance header (source catalog, mirror URL, retrieval date, row count, cutoffs) then `ra_deg,dec_deg,vtmag` rows sorted by magnitude **descending** (dimmest first — the runtime sort invariant is baked into the file so the parser stays a simple pass-through).
-- Prints a summary (total rows, sparse count, cutoff) and exits non-zero on fetch/parse failure.
+Pure module, no Babylon imports:
 
-### 4.2 `src/planets/Starfield.ts` (new)
+- `kmToRadiusUnits(km: number): number` — `km / SOLAR_SCALE.kmToUnits1`. Guards: non-finite or ≤ 0 → throws `RangeError` (sad path; callers pass catalog data).
+- `sunRadiusUnits(): number` — `kmToRadiusUnits(SOLAR_SCALE.sunRadiusKm)` = **116**.
+- `millionsKmToDistanceUnits(millionKm: number, mode: DistanceMode): number` — `millionKm / SOLAR_SCALE.kmToUnits2`. Same guards.
+- `planetDistanceUnits(name: string, mode: DistanceMode = 'compressed'): number` — looks up `PLANET_DISTANCES[name]`, picks the mode's column, converts. Unknown name → throws `Error` listing valid keys (sad path).
 
-Imports follow the codebase's narrow-subpath convention:
+Doc comments cite the original source lines (`orbit.h:911-912`, `planet.c:362-636`) so the provenance survives.
+
+### 4.2 `src/planets/Sun.ts` (new)
+
+Imports follow the codebase's narrow-subpath convention (plus the sphere-builder side-effect import trap documented in `QuickScene.ts:4-9`):
 
 ```typescript
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import '@babylonjs/core/Meshes/Builders/sphereBuilder'; // tree-shake guard
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Texture } from '@babylonjs/core/Materials/texture';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { GlowLayer } from '@babylonjs/core/Layers/glowLayer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import type { Camera } from '@babylonjs/core/Cameras/camera';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
-import catalogRaw from '../../data/starfield/stars.csv?raw';
 ```
 
-**Pure functions (module exports — all unit-testable headlessly):**
+**Class `Sun implements ISun`:**
 
-- `parseStarCatalog(raw: string): StarRecord[]`
-  Splits lines, skips `#` comments and blanks, parses three floats. Rows with unparseable RA/Dec are skipped; **invalid magnitudes are clamped** to `[magnitudeMin, magnitudeMax]` (ticket sad path). Does *not* sort (input file is pre-sorted; sorting lives in the class so test fixtures control order).
-- `raDecToUnitVector(raDeg: number, decDeg: number): [number, number, number]`
-  Y-up equatorial→Cartesian: `y = sin(dec)`, `x = cos(dec)·cos(ra)`, `z = cos(dec)·sin(ra)` (sign conventions chosen so the map is a rotation, not a reflection).
-- `magnitudeToBrightness(magnitude, minMagnitude, maxMagnitude): number` / `magnitudeToColor(magnitude, minMagnitude, maxMagnitude): Color3`
-  **Implementation deviation (improvement):** normalization uses the loaded catalog's ACTUAL brightest/dimmest magnitudes, not fixed `[0, 8.5]` bounds — the real Tycho-2 subset tops out at Vt 1.905 (Sirius isn't in it), so a fixed range would leave no star pure white and break the ticket's RGB(1,1,1) assertion. `t = clamp((mag − minMag)/(maxMag − minMag), 0, 1)`; brightness `1 − 0.8·t` (0.2 floor so faint stars stay visible); color `(1, 1−0.5t, 1−0.7t) × brightness`. Brightest ⇒ exactly `(1, 1, 1)`; dimmest ⇒ `(0.2, 0.1, 0.06)` — reddish ✓. Degenerate ranges (all-equal magnitudes) normalize to t=0.
-- `computeVisibleStarIndices(directions: Float32Array, forward: Vector3, cosLimit: number): Uint32Array`
-  Returns indices where `dot(unitDir, forward) ≥ cosLimit`, **in array order** (preserves brightest-last). If `cosLimit ≤ -1` (FOV ≥ 180°), returns all indices. Pure — the culling test drives this directly plus one integration assertion on the mesh index buffer.
+- `constructor()` — no args; state starts null.
+- `create(scene)`:
+  1. `MeshBuilder.CreateSphere('sun', { diameter: sunRadiusUnits() * 2, segments: SUN_CONSTANTS.segments }, scene)` at origin (default position).
+  2. `StandardMaterial('sunMaterial')`: `emissiveTexture = new Texture(SUN_CONSTANTS.textureUrl, scene)`, `emissiveColor = Color3.White()`, `disableLighting = true`. (Emissive texture × white emissive color = texture at full brightness; the GlowLayer then blooms it.)
+  3. `PointLight('sunLight', Vector3.Zero(), scene)` with `intensity`/`range` from constants. Range 30,000 covers compressed Neptune (20,833); if real-distance mode ever ships, range must scale (~750,000 for Neptune) — noted in a comment.
+  4. `GlowLayer('sunGlowLayer', scene, { intensity? })` — intensity set via `glowLayer.intensity = SUN_CONSTANTS.glowIntensity`; **`includedOnlyMeshes = [mesh]`** so prototype planets' 15% emissive floor doesn't bloom.
+- Getters `mesh`, `light` (null before create — sad-path contract).
+- `dispose()`: disposes glow layer, light, mesh, material in that order; nulls state; **idempotent** (double-dispose is a no-op).
 
-**Class `Starfield implements IStarfield`:**
+**Factory:** `export function createSun(scene: Scene): ISun` — constructs and calls `create(scene)`, returns the instance (mirrors `createStarfield`).
 
-- `constructor(stars: StarRecord[] = parseStarCatalog(catalogRaw))` — injectable for tests (empty-data sad path passes `[]`).
-- Private state: sorted-by-magnitude-descending record array, unit-direction `Float32Array`, per-star `Color4` array, the `Mesh`, current density, sparse suffix start index (`firstSparseIndex` = first index with `mag ≤ sparseMagnitudeMax`; sparse range is `[firstSparseIndex, N)`), last-applied camera forward/position for epsilon throttling.
-- `create(scene)`: builds one `Mesh('starfield')` — positions = unit directions × `shellRadius`, colors = `magnitudeToColor` per star; `VertexData.applyToMesh`; material `StandardMaterial('starfieldMaterial')` with `pointsCloud = true`, `pointSize`, `emissiveColor = white`, `disableLighting = true`. Applies initial density (`'dense'`). **Empty-data guard:** with zero stars, still creates the mesh with empty position/color arrays and an empty index buffer — must not throw (sad path).
-- `setDensity(density)`: stores the mode; recomputes the candidate index range (dense = `[0, N)`, sparse = `[firstSparseIndex, N)`); re-applies culling with the last known camera forward (or all candidates if `updateCamera` hasn't run yet).
-- `updateCamera(camera)`: sets `mesh.position = camera.position` (skybox follow); computes `forward = camera.getForwardRay().direction`; `cosLimit = cos(min(camera.fov, π)/2 + cullMarginRad)` clamped to `[-1, 1]`; skips the index-buffer rebuild when position moved < 0.01 and forward changed < 0.001 (throttle); otherwise writes `computeVisibleStarIndices(...)` restricted to the current density range via `mesh.setIndicesBuffer(...)`.
-- `get starCount()`: candidate count for current density (test hook for "density switch updates star count").
-- `dispose()`: disposes mesh + material.
+### 4.3 `src/prototype/QuickScene.ts` (modified)
 
-**Factory (design doc §7 signature, adapted):** `export function createStarfield(scene: Scene, stars?: StarRecord[]): IStarfield` — constructs, calls `create(scene)`, returns the instance.
+- Delete `createSun()` (lines ~57-70) and `createSunLight()` (lines ~113-121); remove their calls from `createQuickScene()`; drop `sunRadius`/`sunColorHex` from `PROTOTYPE_CONSTANTS`; drop now-unused imports (`PointLight`, and `Color3` only if unused elsewhere — it's still used by planets/ship).
+- `PLANET_SPECS` distances rescaled to compressed units: mercury 965, venus 1803, earth 2493, mars 3798, jupiter 8333, saturn 12500, uranus 16667, neptune 20833. Radii unchanged (placeholder exaggeration until Phase 3.2). The `PlanetSpec.distance` doc comment ("compressed orbital distance… NOT real AU") stays accurate — now it's *the original game's* compression.
+- Update the file header comment: sun + light now come from `src/planets/Sun.ts` via OrbitGameStage (same note style Phase 1.2 left for the starfield).
 
-### 4.3 `src/Stages/OrbitGameStage.ts` (modified)
+### 4.4 `src/Stages/OrbitGameStage.ts` (modified)
 
-**Implementation deviation:** `setUpdateCallback()` is NOT usable here — `StageManager.setActiveStage` overwrites it with its own render-loop callback (`packages/engine/src/StageManager.ts:250`) for detach bookkeeping. The engine-sanctioned extension point is overriding **`lateUpdate(dt)`**, which `StageManager.runStageFrame` calls every frame (earlyUpdate → update → lateUpdate):
+- Import `createSun, type ISun`; field `private sun: ISun | null = null`.
+- In `awake()`, after `createQuickScene(this.scene)`: `this.sun = createSun(this.scene);`
+- Camera changes in `awake()`: initial radius `180 → 400`; `lowerRadiusLimit = 130`; `upperRadiusLimit = 25_000`; add `camera.maxZ = 200_000;` (comment: Babylon default 10,000 clips compressed Neptune at 20,833).
+- `dispose()`: `this.sun?.dispose(); this.sun = null;` before the starfield disposal.
 
-```typescript
-public async lateUpdate(dt: number): Promise<void> {
-  await super.lateUpdate(dt);
-  if (this.starfield && this.camera) this.starfield.updateCamera(this.camera);
-}
-```
+### 4.5 Removed functions
 
-After `createQuickScene(this.scene)`, `awake()` creates the starfield, stores the camera, and calls `updateCamera` once so the initial index buffer reflects the starting view. `dispose()` disposes the starfield before the base class tears down the scene.
-
-### 4.4 Removed functions
-
-- `createStarfield(scene)` from `src/prototype/QuickScene.ts` (private helper) — replaced by the real implementation; its 500-point placeholder and related constants go with it. No external callers (only `createQuickScene` used it).
+- `createSun(scene)` and `createSunLight(scene)` from `src/prototype/QuickScene.ts` — replaced by `src/planets/Sun.ts`. No external callers (both were private to QuickScene).
 
 ---
 
 ## 5. Dependencies
 
-**None new.** `@babylonjs/core` 9.x, vitest, NullEngine, Vite `?raw` (typed via existing `vite/client` reference in `src/vite-env.d.ts`) are all in place. The catalog CSV is generated once by a plain-Node script (no deps — uses global `fetch`, Node ≥ 20 per `engines`).
-
-**Bundle-size note:** the ~1.7 MB CSV rides inside the JS bundle via `?raw`. Acceptable for a game bundle; Vite may emit its chunk-size warning — noted, not suppressed. If it ever hurts, the fallback is a compact binary encoding (out of scope).
+**None new.** `@babylonjs/core` 9.x (`GlowLayer`, `Texture`, `PointLight` all present), vitest + NullEngine, Vite `public/` copying — all in place. The sun texture is already committed under `public/textures/`.
 
 ---
 
 ## 6. Testing
 
-### 6.1 `tests/planets/starfield.test.ts` (new) — ticket matrix
+### 6.1 `tests/planets/solar-scale.test.ts` (new)
 
-NullEngine + real `Scene`/`ArcRotateCamera`, no mocks (same pattern as `tests/prototype/QuickScene.test.ts`). Fixture catalogs are small inline strings for parser tests; count/color tests use the real bundled catalog.
+Pure functions, no engine needed:
 
-**Happy paths:**
+- **Happy:** `kmToRadiusUnits(696_000) === 116`; `sunRadiusUnits() === 116`; `planetDistanceUnits('earth') === 2493` (compressed default); `planetDistanceUnits('earth', 'real') ≈ 24,933`; `planetDistanceUnits('neptune', 'real') ≈ 749,667`; monotonicity — compressed distances strictly increase Mercury→Neptune; every compressed value < its real value.
+- **Sad:** `kmToRadiusUnits(0)`, `(-5)`, `(NaN)`, `(Infinity)` all throw `RangeError`; `planetDistanceUnits('pluto')` throws with a helpful message; `planetDistanceUnits('')` throws.
 
-- Dense mode: mesh exists, position-data vertex count ≥ 65,000 (actual: 71,644); `starCount` matches parsed catalog length.
-- Sparse mode: `setDensity('sparse')` → candidate range ≈ 6,500 (assert within ±5% and that every sparse star has `magnitude ≤ sparseMagnitudeMax`; sparse stars are a subset of dense).
-- Brightest star's vertex color is `(1, 1, 1)`; dimmest star's color is reddish (`r > g` and `r > b`).
-- Brightness is monotonic: sorting stars by magnitude gives non-increasing brightness (spot-check via `magnitudeToBrightness`).
-- Culling: with a camera looking down −Z (ArcRotateCamera alpha/beta set explicitly), `computeVisibleStarIndices` excludes stars with `dot(dir, forward) < cosLimit`; the mesh index buffer after `updateCamera` contains only those; roughly half the sky is culled for a default FOV.
-- Depth order: index buffer values are ascending (dimmest-first storage ⇒ brightest drawn last).
-- Density switch updates counts correctly (dense → sparse → dense round-trip restores the full count).
-- Parser: fixture CSV with comments/blank lines parses to expected records; row order preserved.
+### 6.2 `tests/planets/sun.test.ts` (new)
 
-**Sad paths:**
+NullEngine + real `Scene` (same pattern as `tests/planets/starfield.test.ts`). Texture loading under NullEngine is async/no-op — assert texture *assignment*, not pixels.
 
-- Empty catalog (`new Starfield([])`): `create()` doesn't throw; mesh exists with 0 vertices; `updateCamera` and `setDensity` are no-ops without crashing.
-- Invalid magnitudes: fixture rows with `mag = 99`, `mag = -5`, `mag = NaN` → clamped to `[magnitudeMin, magnitudeMax]` (NaN row skipped or clamped — implementation picks clamp-for-numeric-out-of-range, skip-for-unparseable; test asserts the documented behavior).
-- Camera at origin: `updateCamera` with an ArcRotateCamera positioned at origin still produces a valid index buffer (no NaNs, count > 0 in dense mode).
+- **Happy:** after `create(scene)`: mesh named `sun` exists at position `(0,0,0)`; bounding-box extent ≈ 2×116 units (±5%); material is `StandardMaterial` named `sunMaterial` with `disableLighting === true`, `emissiveTexture !== null`, `emissiveColor` white; `PointLight` named `sunLight` at origin with `intensity > 0` and `range ≥ 25,000`; a `GlowLayer` named `sunGlowLayer` exists whose included-meshes list contains the sun.
+- **Sad:** before `create()`, `mesh`/`light` getters return null; `dispose()` before `create()` doesn't throw; double `dispose()` is idempotent; after dispose, mesh/light are disposed (`isDisposed()` true) and getters return null.
 
-### 6.2 Existing test edits
+### 6.3 Existing test edits
 
-- `tests/prototype/QuickScene.test.ts`: delete the three starfield tests; everything else unchanged.
-- `tests/OrbitGameStage.test.ts`: the `starfield` mesh-name assertion stays valid (real starfield reuses the name); add vertex-count ≥ 65,000 to prove the real catalog replaced the placeholder.
+- `tests/prototype/QuickScene.test.ts`: delete the two sun tests ("sun exists…", emissive assertion at line ~48-51); update distance assertions to rescaled values; everything else untouched.
+- `tests/OrbitGameStage.test.ts`: add assertions — mesh named `sun` exists at origin with radius ≈ 116; camera `upperRadiusLimit === 25_000`.
 
-### 6.3 Gates
+### 6.4 Gates
 
-- `npm run lint && npm run test:run` green; `tsc -b tsconfig.build.json` clean.
-- Coverage ≥90% on `src/planets/**` (all logic is pure functions + thin Babylon glue — comfortably achievable; global threshold failures remain pre-existing per prior phase notes).
-- **Manual visual gate (Kevin):** `npm run dev` → dense starfield visible from any camera angle; toggle `setDensity('sparse')` from the browser console; orbit/zoom shows no culling pops at screen edges.
+- `npm run lint && npm run test:run` green; `tsc -b tsconfig.build.json` clean; ≥90% coverage on the new modules (all logic is pure functions + thin Babylon glue).
+- **Manual visual gate (Kevin):** `npm run dev` → sun is a bright, textured, glowing sphere at origin with a bloom halo; zooming out reveals rescaled planets still lit on their day sides by the point light; no clipping when zoomed fully out (Neptune visible, not depth-clipped); Electron build spot-check that the texture loads under `file://`.
 
 ---
 
 ## 7. Implementation Order
 
-1. **Ticket hygiene:** move ticket to In Progress, reassign Qwen → Echo, comment recording the data-source decision (Tycho-2 via VizieR mirror; ssystem DB not public — resolves gap_analysis §4.6) and Kevin's magnitude-filter density design.
-2. **Generator:** `scripts/generate-star-catalog.mjs` → run it → commit `data/starfield/stars.csv`; record the emitted `sparseMagnitudeMax` in the plan/constants. *Gate: row count ≈71,644, sparse count ≈6,500.*
-3. **`src/planets/Starfield.ts`:** types → pure functions → class → factory. *Gate: `tsc` clean.*
-4. **`tests/planets/starfield.test.ts`:** full ticket matrix (§6.1). *Gate: green, ≥90% coverage on the module.*
-5. **Prototype cleanup:** strip placeholder starfield from `QuickScene.ts` + its tests. *Gate: prototype tests green.*
-6. **Wire into `OrbitGameStage`:** factory call + `setUpdateCallback` + initial `updateCamera`; update stage test. *Gate: all suites green.*
-7. **Browser verification (Kevin):** visual gate per §6.3; tune `pointSize`/brightness floor/cull margin if the first pass looks off.
-8. **Close out:** check subtasks, Done with summary comment; optionally annotate `design/gap_analysis.md` §4.6 as resolved.
+1. **Ticket hygiene:** move ticket to In Progress, reassign Qwen → Echo; comment recording (a) the scale decision + original-source provenance (`orbit.h:911-912`, `planet.c` tables), (b) that the ticket's "radius ~500" subtask text is wrong and gets corrected to 116 units, (c) QuickScene-is-throwaway clarification. Fix the subtask text in the ticket itself.
+2. **`src/planets/SolarScale.ts`** + `tests/planets/solar-scale.test.ts`. *Gate: scale tests green.*
+3. **`src/planets/Sun.ts`** + `tests/planets/sun.test.ts`. *Gate: sun tests green, tsc clean.*
+4. **QuickScene cleanup:** remove placeholder sun/light, rescale `PLANET_SPECS` distances, update prototype tests. *Gate: prototype tests green.*
+5. **OrbitGameStage wiring:** create/dispose Sun; camera limits + maxZ; update stage test. *Gate: all suites green.*
+6. **Browser verification (Kevin):** visual gate per §6.4; tune `glowIntensity`, `lightIntensity`, initial camera radius if the first pass looks off.
+7. **Close out:** check subtasks, Done with summary comment; note follow-ups (real-distance toggle → settings phase; planet true-scale + LOD → 3.2; starfield shell revisit → 9.10 if needed).
 
 ---
 
 ## 8. Risks & Notes
 
-| Risk                                                                    | Mitigation                                                                                                                                                             |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VizieR main site (CDS Strasbourg) is down; mirrors can be flaky         | Generator targets the verified-working CfA mirror, lists fallbacks in comments, and **the CSV output is committed** — runtime never touches the network.               |
-| 1.7 MB `?raw` string in bundle                                          | Accepted for now (§5); compact-binary encoding is a documented future optimization, not this ticket's problem.                                                         |
-| Babylon empty-mesh edge cases (0-vertex `VertexData.applyToMesh`)       | Sad-path test constructs it under NullEngine first thing; guard added if Babylon complains.                                                                            |
-| Culling pops at screen edges (cone too tight for ultrawide/FOV changes) | 15° margin on top of camera FOV; margin is a named constant tuned at the visual gate; FOV ≥ 180° disables culling entirely.                                            |
-| Per-frame index-buffer uploads (71K indices worst case ≈ 285 KB)        | Epsilon-throttled — rebuilds only when the camera actually moves; dense-mode worst case is still trivial vs. a frame budget.                                           |
-| Uniform `pointSize` (no per-star size in StandardMaterial points cloud) | Ticket only requires brightness→color mapping; per-star sizes belong to ticket `phase-9-10-polish-starfield-rendering-…` — see §10 for the thin-instance upgrade path. |
-| Vertex-color assumption wrong on some path                              | Verified directly against Babylon 9's `default.fragment.js` (§1.2) **and** covered by the RGB(1,1,1)/reddish tests reading actual vertex data.                         |
+| Risk | Mitigation |
+| ---- | ---------- |
+| GlowLayer under NullEngine (render-target creation) | GlowLayer is widely used headlessly in Babylon tests; if it misbehaves, the sun tests split glow assertions behind an `engine.isNullEngine` guard — but try unguarded first. |
+| Texture 404s under Electron `file://` | Relative URL + Vite `base: './'` + Babylon's `<img>`-based loading is the standard working combo; explicit Electron spot-check in the visual gate (§6.4). Fallback if broken: `?url` import or bundling into `assets/`. |
+| Prototype planets become near-invisible dots at rescaled distances (true-scale Earth = 1.06 units) | Accepted — radii stay exaggerated placeholders; Phase 3.2 delivers the original's LOD scheme (spheres near, colored points far). The visual gate is about the *sun*, not planet visibility. |
+| PointLight range vs. real-distance mode (Neptune real = 749,667 units) | Out of scope; comment in `Sun.ts` records that `lightRange` must scale if the toggle ever ships. |
+| Camera maxZ/starfield shell interaction at 20K+ zoom-out | Star shell follows the camera (radius 500 around it), so stars never clip; planets between camera and shell render normally. Point-sized stars occluding nothing meaningful. Revisit only if 9.10 polish says so. |
+| Original-source Mercury "real" value typo (50.79 vs 57.9) | We use the astronomically correct 57.9; noted in §1.2 table footnote and a code comment. |
 
 ## 9. Out of Scope (explicitly deferred)
 
-- Settings-menu wiring for density (original `starfield` pref) — later settings phase consumes `setDensity()`.
-- Real stellar colors from B–V index; per-star point sizes; star twinkle — ticket `phase-9-10-polish-starfield-rendering-—-evaluate-thin-instances-for-per-star-sizes` (Backlog, depends-on this ticket).
-- Milky Way band texture / nebulae — Phase 0.15 texture work.
-- Galaxy/spiral-arm star distributions — Tycho-2's real-sky positions already give an authentic sky.
-
----
-
-## 10. Rendering-approach note (Kevin, 2026-12-15): thin instances considered & deferred to 9.10
-
-Phase 1.2 renders **one mesh with one vertex per star** (`pointsCloud`), not N copies of an identical mesh — there is no repeated geometry to instance, and it is already a single draw call. Thin instances become the right tool in the polish pass if stars graduate from GL points to **glow-sprite quads**: one quad mesh + `thinInstanceSetBuffer` for per-instance matrices, colors, and (the current limitation of this ticket) **per-star sizes**. Trade-offs recorded there: 4× vertex cost (286K vs 71K), and culling shifts from cheap index-buffer range swaps to rebuilding/partial-updating instance buffers. The point-based design stays for 1.2 because the ticket specifies colored points and it keeps brightest-last ordering + camera culling nearly free.
-
-**Kevin's decision (2026-12-15):** ship points now; the evaluation is filed as kanbn ticket **`phase-9-10-polish-starfield-rendering-—-evaluate-thin-instances-for-per-star-sizes`** (Backlog, depends-on Phase 1.2), which explicitly compares thin-instance quads vs a custom-shader `gl_PointSize` path before implementing per-star sizes.
+- `realdistances` toggle UI / mission flag wiring — data tables carry real values now; the switch is a later settings/mission phase.
+- Moons, rings, orbit lines, planet textures & LOD — Phase 3.2 (`PlanetRenderer`) + 3.5 (textures).
+- Sun corona shader, lens flare, animated sun texture — ticket 9.10 polish family.
+- Starfield shellRadius change — unchanged this ticket; 9.10 if visual evidence demands it.

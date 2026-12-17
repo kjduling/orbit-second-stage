@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -16,8 +15,11 @@ import {
  *
  * The ticket calls for visual inspection only, but these NullEngine tests prove
  * the scene builds without throwing (catching Babylon 9 side-effect-import
- * misses in CI) and that the expected meshes, colors, light, and star count
- * exist. Visual quality is verified manually via `npm run dev`.
+ * misses in CI) and that the expected meshes and colors exist. The placeholder
+ * sun + point light were removed in Phase 1.3 — the production sun
+ * (src/planets/Sun.ts) owns the 'sun' mesh now and is covered by
+ * tests/planets/sun.test.ts + OrbitGameStage.test.ts. Visual quality is
+ * verified manually via `npm run dev`.
  */
 describe('QuickScene', () => {
   let engine: NullEngine;
@@ -34,21 +36,6 @@ describe('QuickScene', () => {
 
   it('builds the prototype scene without throwing', () => {
     expect(() => buildScene()).not.toThrow();
-  });
-
-  it('creates a self-glowing sun at the origin', () => {
-    const scene = buildScene();
-    const sun = scene.getMeshByName('sun');
-
-    expect(sun).toBeDefined();
-    // .equals() not toEqual: Vector3's internal _isDirty flag differs between
-    // freshly constructed and scene-owned vectors, breaking deep equality.
-    expect(sun!.position.equals(Vector3.Zero())).toBe(true);
-    const material = sun?.material as StandardMaterial;
-    expect(material.disableLighting).toBe(true);
-    expect(
-      material.emissiveColor.r + material.emissiveColor.g + material.emissiveColor.b,
-    ).toBeGreaterThan(0);
   });
 
   it('creates one colored planet per spec at its compressed distance', () => {
@@ -78,18 +65,6 @@ describe('QuickScene', () => {
     const { x, y, z } = PROTOTYPE_CONSTANTS.shipPosition;
     expect(ship!.position.equals(new Vector3(x, y, z))).toBe(true);
     expect((ship?.material as StandardMaterial).wireframe).toBe(true);
-  });
-
-  it('adds a point light at the sun position', () => {
-    const scene = buildScene();
-    const light = scene.getLightByName('sunLight');
-
-    // instanceof narrows Light -> PointLight so .position is typed; a plain
-    // expect().toBeInstanceOf() would not narrow for TypeScript.
-    if (!(light instanceof PointLight)) {
-      throw new Error('sunLight is missing or not a PointLight');
-    }
-    expect(light.position.equals(Vector3.Zero())).toBe(true);
   });
 
   // The prototype's placeholder starfield tests were removed in Phase 1.2 —

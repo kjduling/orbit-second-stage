@@ -54,6 +54,26 @@ describe('OrbitGameStage', () => {
     expect(stage.scene.meshes.filter((m) => m.name.startsWith('planet-'))).toHaveLength(8);
   });
 
+  it('builds the production sun with light and system-scale camera limits', async () => {
+    const stage = new OrbitGameStage();
+    await stage.awake();
+
+    // Phase 1.3: the real sun (src/planets/Sun.ts) replaced the prototype's.
+    const sun = stage.scene.getMeshByName('sun');
+    expect(sun).toBeDefined();
+    expect(sun!.position.equals(Vector3.Zero())).toBe(true);
+    expect(stage.scene.getLightByName('sunLight')).toBeDefined();
+
+    // Camera limits sized for the SolarScale compressed system: Neptune sits
+    // at 20,833 units and Babylon's default maxZ (10,000) would clip it.
+    const camera = stage.scene.activeCamera;
+    if (!(camera instanceof ArcRotateCamera)) {
+      throw new Error('expected the stage ArcRotateCamera to be the active camera');
+    }
+    expect(camera.upperRadiusLimit).toBe(25_000);
+    expect(camera.maxZ).toBe(200_000);
+  });
+
   it('replaces the prototype placeholder with the real 65K+ star catalog', async () => {
     const stage = new OrbitGameStage();
     await stage.awake();

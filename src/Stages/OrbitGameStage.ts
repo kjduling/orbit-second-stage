@@ -5,6 +5,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Stage, StageManager } from '@orbit-second-stage/engine';
 import { createQuickScene } from '../prototype/QuickScene';
 import { createStarfield, type IStarfield } from '../planets/Starfield';
+import { createSun, type ISun } from '../planets/Sun';
 
 /**
  * Orbit's game stage.
@@ -18,6 +19,8 @@ import { createStarfield, type IStarfield } from '../planets/Starfield';
 export class OrbitGameStage extends Stage {
   /** Phase 1.2 starfield — created in awake(), driven every frame by lateUpdate(). */
   private starfield: IStarfield | null = null;
+  /** Phase 1.3 production sun — textured glowing sphere + the scene's PointLight. */
+  private sun: ISun | null = null;
   /** The stage camera; kept so lateUpdate() can re-center the star shell. */
   private camera: ArcRotateCamera | null = null;
 
@@ -35,12 +38,16 @@ export class OrbitGameStage extends Stage {
       'GameCamera',
       Math.PI / 2, // alpha — rotation around Y axis
       Math.PI / 2, // beta  — polar angle (looking down at origin)
-      180, // radius — frames the Neptune ring (150) with margin
+      400, // radius — close view of the sun (radius 116); zoom out for the system
       Vector3.Zero(), // target position
       this.scene,
     );
-    camera.lowerRadiusLimit = 20;
-    camera.upperRadiusLimit = 500;
+    // Limits sized for the SolarScale compressed system: stay outside the
+    // sun's 116-unit surface; frame compressed Neptune at 20,833 units.
+    camera.lowerRadiusLimit = 130;
+    camera.upperRadiusLimit = 25_000;
+    // Babylon's default maxZ (10,000) would depth-clip Neptune — raise it.
+    camera.maxZ = 200_000;
 
     // Attach orbit/zoom input so the player can navigate the scene. Guarded:
     // under NullEngine (tests) there is no rendering canvas to attach to.
@@ -51,6 +58,10 @@ export class OrbitGameStage extends Stage {
     }
 
     createQuickScene(this.scene);
+
+    // Phase 1.3: the production sun (textured, glowing, + PointLight) replaces
+    // the prototype's placeholder sun/light.
+    this.sun = createSun(this.scene);
 
     // Phase 1.2: the real Tycho-2 starfield (dense by default). The shell is
     // centered on the camera and behind-camera stars are culled from the index
@@ -74,8 +85,10 @@ export class OrbitGameStage extends Stage {
     }
   }
 
-  /** Disposes the starfield before the base class tears down the scene. */
+  /** Disposes the sun + starfield before the base class tears down the scene. */
   public async dispose(): Promise<void> {
+    this.sun?.dispose();
+    this.sun = null;
     this.starfield?.dispose();
     this.starfield = null;
     this.camera = null;

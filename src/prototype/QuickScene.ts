@@ -8,9 +8,9 @@ import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { planetDistanceUnits } from '../planets/SolarScale';
 
 /**
  * Static spec for one placeholder planet in the Phase 1.0 prototype scene.
@@ -21,53 +21,44 @@ export interface PlanetSpec {
   name: string;
   /** Diffuse color as a hex string, e.g. '#3b82f6'. */
   colorHex: string;
-  /** Compressed orbital distance from the sun (game units, NOT real AU). */
+  /**
+   * Orbital distance from the sun in game units — the original Orbit game's
+   * compressed table via SolarScale (NOT real AU).
+   */
   distance: number;
-  /** Sphere radius (game units, exaggerated for visibility). */
+  /** Sphere radius (game units, exaggerated for visibility until Phase 3.2). */
   radius: number;
 }
 
 /**
- * The eight placeholder planets, Mercury through Neptune. Distances are
- * compressed for readability — real AU ratios would put Neptune 30x farther
- * out than Mercury and read as empty space on screen.
+ * The eight placeholder planets, Mercury through Neptune. Distances come from
+ * SolarScale's compressed table — the same hand-tuned compression the original
+ * Orbit game shipped as default (`realdistances = 0`), so the system reads as
+ * a solar system instead of empty space. Radii stay exaggerated placeholders;
+ * Phase 3.2 replaces them with true-scale rendering + distance LOD.
  */
 export const PLANET_SPECS: readonly PlanetSpec[] = [
-  { name: 'mercury', colorHex: '#9c8e7e', distance: 20, radius: 0.8 },
-  { name: 'venus', colorHex: '#e6c229', distance: 30, radius: 1.4 },
-  { name: 'earth', colorHex: '#3b82f6', distance: 42, radius: 1.5 },
-  { name: 'mars', colorHex: '#d14f2a', distance: 55, radius: 1.1 },
-  { name: 'jupiter', colorHex: '#d8ca9d', distance: 80, radius: 4.5 },
-  { name: 'saturn', colorHex: '#e3d9b0', distance: 105, radius: 3.8 },
-  { name: 'uranus', colorHex: '#7de3f4', distance: 130, radius: 2.6 },
-  { name: 'neptune', colorHex: '#4b70dd', distance: 150, radius: 2.5 },
+  { name: 'mercury', colorHex: '#9c8e7e', distance: planetDistanceUnits('mercury'), radius: 0.8 },
+  { name: 'venus', colorHex: '#e6c229', distance: planetDistanceUnits('venus'), radius: 1.4 },
+  { name: 'earth', colorHex: '#3b82f6', distance: planetDistanceUnits('earth'), radius: 1.5 },
+  { name: 'mars', colorHex: '#d14f2a', distance: planetDistanceUnits('mars'), radius: 1.1 },
+  { name: 'jupiter', colorHex: '#d8ca9d', distance: planetDistanceUnits('jupiter'), radius: 4.5 },
+  { name: 'saturn', colorHex: '#e3d9b0', distance: planetDistanceUnits('saturn'), radius: 3.8 },
+  { name: 'uranus', colorHex: '#7de3f4', distance: planetDistanceUnits('uranus'), radius: 2.6 },
+  { name: 'neptune', colorHex: '#4b70dd', distance: planetDistanceUnits('neptune'), radius: 2.5 },
 ];
 
 /** Tunable constants exported for tests and future phases to build on. */
 export const PROTOTYPE_CONSTANTS = {
-  sunRadius: 8,
-  sunColorHex: '#ffcc33',
-  /** Ship sits slightly off-origin so it never intersects the sun at world origin. */
-  shipPosition: { x: 0, y: 2, z: 16 },
+  /**
+   * Ship sits between the sun's surface (116 units via SolarScale) and
+   * Mercury's compressed orbit (965) so it never intersects the sun.
+   */
+  shipPosition: { x: 0, y: 2, z: 200 },
 } as const;
 
 /** Golden angle in radians — spreads planets around the sun without lining them up. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-
-/** Glowing yellow sphere at the world origin — the solar system's center. */
-function createSun(scene: Scene): Mesh {
-  const sun = MeshBuilder.CreateSphere(
-    'sun',
-    { diameter: PROTOTYPE_CONSTANTS.sunRadius * 2 },
-    scene,
-  );
-  const material = new StandardMaterial('sunMaterial', scene);
-  // Emissive-only: the sun glows on its own and needs no light to be visible.
-  material.emissiveColor = Color3.FromHexString(PROTOTYPE_CONSTANTS.sunColorHex);
-  material.disableLighting = true;
-  sun.material = material;
-  return sun;
-}
 
 /** Eight colored spheres at compressed distances, spread around the sun. */
 function createPlanets(scene: Scene): Mesh[] {
@@ -110,27 +101,15 @@ function createShip(scene: Scene): Mesh {
   return ship;
 }
 
-/** Point light at the sun's position so planet day sides are lit. */
-function createSunLight(scene: Scene): PointLight {
-  const light = new PointLight('sunLight', Vector3.Zero(), scene);
-  // Generous range + intensity so Neptune at 150 units still catches light;
-  // exact tuning happens at the browser-verification gate.
-  light.intensity = 3;
-  light.range = 1000;
-  return light;
-}
-
 /**
- * Builds the Phase 1.0 prototype solar system into an existing scene: sun,
- * eight colored planets, wireframe ship, and a point light at the sun. This is
- * deliberately throwaway scaffolding — Phases 1.2–3.x replace these placeholder
- * meshes one by one (see implementation_plan.md §9). The prototype's 500-point
- * placeholder starfield was removed in Phase 1.2; the real starfield lives in
- * src/planets/Starfield.ts and is created by OrbitGameStage.
+ * Builds the Phase 1.0 prototype solar system into an existing scene: eight
+ * colored planets and the wireframe ship. This is deliberately throwaway
+ * scaffolding — Phases 1.2–3.x replace these placeholder meshes one by one
+ * (see implementation_plan.md §9). The real sun + point light live in
+ * src/planets/Sun.ts (Phase 1.3) and the real starfield in
+ * src/planets/Starfield.ts (Phase 1.2); OrbitGameStage creates both.
  */
 export function createQuickScene(scene: Scene): void {
-  createSun(scene);
   createPlanets(scene);
   createShip(scene);
-  createSunLight(scene);
 }

@@ -40,6 +40,7 @@ export interface IStarfield {
   updateCamera(camera: Camera): void;
   /** Number of candidate stars for the current density (before culling). */
   readonly starCount: number;
+  /** Disposes the star mesh and material. Idempotent — safe to call twice. */
   dispose(): void;
 }
 
