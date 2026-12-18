@@ -6,6 +6,8 @@ import { Stage, StageManager } from '@orbit-second-stage/engine';
 import { createQuickScene } from '../prototype/QuickScene';
 import { createStarfield, type IStarfield } from '../planets/Starfield';
 import { createSun, type ISun } from '../planets/Sun';
+import { createHud, type IHud } from '../hud/Hud';
+import type { RadarBlip } from '../hud/HudState';
 
 /**
  * Orbit's game stage.
@@ -23,6 +25,8 @@ export class OrbitGameStage extends Stage {
   private sun: ISun | null = null;
   /** The stage camera; kept so lateUpdate() can re-center the star shell. */
   private camera: ArcRotateCamera | null = null;
+  /** First-pass HUD overlay (radar, bars, briefing) — Phase 7 replaces the feed. */
+  private hud: IHud | null = null;
 
   /**
    * Creates a black scene with an ArcRotateCamera and hands it to the base class.
@@ -34,12 +38,15 @@ export class OrbitGameStage extends Stage {
     this.scene.clearColor = new Color4(0, 0, 0, 1);
 
     // ArcRotateCamera(alpha, beta, radius, target, scene)
+    // Focused on Earth (not the sun) so the opening view frames the ship's
+    // neighborhood — matching the original game's Mars-run briefing context.
+    const earth = this.scene.getMeshByName('planet-earth');
     const camera = new ArcRotateCamera(
       'GameCamera',
       Math.PI / 2, // alpha — rotation around Y axis
       Math.PI / 2, // beta  — polar angle (looking down at origin)
-      400, // radius — close view of the sun (radius 116); zoom out for the system
-      Vector3.Zero(), // target position
+      1_500, // radius — pulled back so Earth + inner-system context fit the frame
+      earth ? earth.position.clone() : Vector3.Zero(), // target position
       this.scene,
     );
     // Limits sized for the SolarScale compressed system: stay outside the
@@ -70,6 +77,11 @@ export class OrbitGameStage extends Stage {
     this.starfield = createStarfield(this.scene);
     this.camera = camera;
     this.starfield.updateCamera(camera);
+
+    // First-pass HUD overlay (Babylon GUI fullscreen texture — no camera
+    // parenting needed). Phase 7 tickets replace the placeholder state feed
+    // in lateUpdate() with real ECS reads.
+    this.hud = createHud(this.scene);
   }
 
   /**
@@ -83,14 +95,48 @@ export class OrbitGameStage extends Stage {
     if (this.starfield && this.camera) {
       this.starfield.updateCamera(this.camera);
     }
+    this.hud?.update(this.buildHudState());
   }
 
-  /** Disposes the sun + starfield before the base class tears down the scene. */
+  /**
+   * Placeholder HUD state until the flight/shield/weapon systems exist:
+   * planets plotted from their scene positions relative to the ship, plus
+   * static throttle/shield/velocity/briefing values matching the original
+   * game's opening screenshot.
+   */
+  private buildHudState() {
+    const ship = this.scene.getMeshByName('ship');
+    const shipPos = ship?.position ?? Vector3.Zero();
+    const blips: RadarBlip[] = [];
+    for (const mesh of this.scene.meshes) {
+      if (!mesh.name.startsWith('planet-')) continue;
+      blips.push({
+        color: '#4b70dd',
+        x: mesh.position.x - shipPos.x,
+        z: mesh.position.z - shipPos.z,
+      });
+    }
+    return {
+      throttle: 0.35,
+      shield: 1,
+      // 257 km/s forward matches the original game's reference screenshot
+      // (green bar + "257" readout) so the visual pass can be compared 1:1.
+      velocityKms: 257,
+      weaponName: 'PhotonRay',
+      // Briefing text arrives with the mission loader (Phase 4/7.9); empty for now.
+      briefing: '',
+      blips,
+    };
+  }
+
+  /** Disposes the sun, starfield, and HUD before the base class tears down the scene. */
   public async dispose(): Promise<void> {
     this.sun?.dispose();
     this.sun = null;
     this.starfield?.dispose();
     this.starfield = null;
+    this.hud?.dispose();
+    this.hud = null;
     this.camera = null;
     await super.dispose();
   }

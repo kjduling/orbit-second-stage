@@ -182,3 +182,4 @@ completedColumns:
 - [phase-1-2-implement-starfield-65-k-stars-two-density-levels](tasks/phase-1-2-implement-starfield-65-k-stars-two-density-levels.md)
 - [phase-1-3-create-sun-mesh-glowing-sphere-light-source](tasks/phase-1-3-create-sun-mesh-glowing-sphere-light-source.md)
 - [phase-0-13-create-mission-directory-structure-mission-loader-path-resolution](tasks/phase-0-13-create-mission-directory-structure-mission-loader-path-resolution.md)
+- [phase-7-0-first-pass-visual-hud-matching-original-orbit-layout-babylon-gui](tasks/phase-7-0-first-pass-visual-hud-matching-original-orbit-layout-babylon-gui.md)
