@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { createHud, Hud, projectBlipToRadar, HUD_CONSTANTS } from '../../src/hud/Hud';
+import {
+  createHud,
+  Hud,
+  projectBlipToRadar,
+  HUD_CONSTANTS,
+  measureMonospaceText,
+  hudClusterHalfWidth,
+} from '../../src/hud/Hud';
 import { clamp01, emptyHudState } from '../../src/hud/HudState';
 
 /**
@@ -65,6 +72,38 @@ describe('HudState helpers', () => {
     expect(state.weaponName).toBe('');
     expect(state.briefing).toBe('');
     expect(state.blips).toHaveLength(0);
+  });
+});
+
+describe('measureMonospaceText', () => {
+  it('falls back to a constant monospace advance when canvas measurement is unavailable', () => {
+    // jsdom has no OffscreenCanvas, so the deterministic fallback path runs:
+    // chars × fallbackCharAdvanceEm × fontSize.
+    const width = measureMonospaceText('PhotonRay', 20);
+    expect(width).toBeCloseTo(9 * HUD_CONSTANTS.fallbackCharAdvanceEm * 20);
+  });
+
+  it('scales linearly with character count and font size', () => {
+    expect(measureMonospaceText('abc', 40)).toBeCloseTo(2 * measureMonospaceText('abc', 20));
+    expect(measureMonospaceText('abcd', 20) / measureMonospaceText('abc', 20)).toBeCloseTo(4 / 3);
+  });
+});
+
+describe('hudClusterHalfWidth', () => {
+  it('is positive and grows with the radar diameter', () => {
+    const small = hudClusterHalfWidth(100);
+    const large = hudClusterHalfWidth(400);
+    expect(small).toBeGreaterThan(0);
+    expect(large).toBeGreaterThan(small);
+  });
+
+  it('reserves room for the text readouts beyond the bars', () => {
+    // Half-width must exceed radar radius + gap + bar width at any diameter —
+    // otherwise the fit loop would let readouts run off-screen.
+    const d = 300;
+    const k = HUD_CONSTANTS;
+    const barsOnly = d / 2 + d * k.barGapFraction + Math.max(8, d * k.barWidthFraction);
+    expect(hudClusterHalfWidth(d)).toBeGreaterThan(barsOnly + k.textGapPx);
   });
 });
 

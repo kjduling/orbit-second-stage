@@ -37,6 +37,18 @@ export const HUD_CONSTANTS = {
   /** Vertical bar width / gap from radar, as fractions of radar diameter. */
   barWidthFraction: 0.08,
   barGapFraction: 0.14,
+  /** Minimum px between the HUD cluster and the viewport edge (radar shrinks to honor it). */
+  edgeMarginPx: 8,
+  /** Gap between a bar's outer edge and the anchored edge of its text box. */
+  textGapPx: 5,
+  /** Monospace advance (em) used when canvas measurement is unavailable (jsdom/tests). */
+  fallbackCharAdvanceEm: 0.65,
+  /**
+   * Character budgets reserved for each readout when sizing the radar, so the
+   * radar doesn't resize as the velocity digits or weapon name change.
+   */
+  velocityReserveChars: 5,
+  weaponReserveChars: 12,
   /** Cells per vertical bar (scan-line look: filled cell + gap). */
   barCells: 32,
   /** Blip pool size — enough for planets + moons + targets. */
@@ -97,6 +109,72 @@ export function projectBlipToRadar(
   return { x: localX * scale, y: -localZ * scale };
 }
 
+/** Readout font sizes as a function of radar diameter — shared by layout() and the cluster-fit math. */
+function velocityFontSize(diameter: number): number {
+  return Math.max(14, diameter * 0.09);
+}
+function weaponFontSize(diameter: number): number {
+  return Math.max(13, diameter * 0.075);
+}
+
+/** Shield bar color thresholds from design/Orbit.md §4: green > 66%, yellow > 33%, red below. */
+function shieldColor(shield: number): string {
+  if (shield > 0.66) return HUD_CONSTANTS.colors.shieldHigh;
+  if (shield > 0.33) return HUD_CONSTANTS.colors.shieldMid;
+  return HUD_CONSTANTS.colors.shieldLow;
+}
+
+/**
+ * Measures monospace text with the same font metrics Babylon's GUI uses.
+ *
+ * OffscreenCanvas is feature-detected so jsdom (vitest) never touches a real
+ * canvas; where measurement is unavailable we fall back to a slightly-wide
+ * constant monospace advance. Pure function — unit-tested directly.
+ */
+let measureContext: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null = null;
+let measureUnavailable = false;
+
+export function measureMonospaceText(text: string, fontSizePx: number): number {
+  if (!measureContext && !measureUnavailable) {
+    try {
+      measureContext =
+        typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(1, 1).getContext('2d') : null;
+    } catch {
+      measureContext = null;
+    }
+    if (!measureContext) measureUnavailable = true;
+  }
+  if (measureContext) {
+    measureContext.font = `${fontSizePx}px monospace`;
+    return measureContext.measureText(text).width;
+  }
+  return text.length * HUD_CONSTANTS.fallbackCharAdvanceEm * fontSizePx;
+}
+
+/**
+ * Half-width of the full HUD cluster — screen center to the outer edge of
+ * whichever side (velocity readout or weapon label) reaches farther — for a
+ * given radar diameter. Uses fixed character budgets so the radar size stays
+ * stable while text content changes. Pure function — unit-tested directly.
+ */
+export function hudClusterHalfWidth(diameter: number): number {
+  const k = HUD_CONSTANTS;
+  const side =
+    diameter / 2 +
+    diameter * k.barGapFraction +
+    Math.max(8, diameter * k.barWidthFraction) +
+    k.textGapPx;
+  const velocityText = measureMonospaceText(
+    '-'.repeat(k.velocityReserveChars),
+    velocityFontSize(diameter),
+  );
+  const weaponText = measureMonospaceText(
+    'm'.repeat(k.weaponReserveChars),
+    weaponFontSize(diameter),
+  );
+  return Math.max(side + velocityText, side + weaponText);
+}
+
 interface BarCells {
   container: Rectangle;
   cells: Rectangle[];
@@ -131,6 +209,15 @@ export class Hud implements IHud {
   private layoutH = 0;
   /** Current radar radius in px (set by layout()). */
   private radarRadiusPx = 1;
+
+  // Text-fit state: anchor edges (the side facing the radar) and font sizes
+  // computed by layout(), plus a per-block key of the last applied fit so
+  // unchanged text doesn't re-mark controls dirty every frame.
+  private velocityAnchorX = 0;
+  private weaponAnchorX = 0;
+  private velocityFontPx = 14;
+  private weaponFontPx = 13;
+  private readonly fitKeys = new Map<TextBlock, string>();
 
   /** The HUD has no scene mesh anymore — GUI renders in its own layer. */
   public get mesh(): Mesh | null {
@@ -281,8 +368,18 @@ export class Hud implements IHud {
     this.layoutH = h;
 
     const k = HUD_CONSTANTS;
-    // Radar: fraction of height, but never wider than the viewport allows.
-    const diameter = Math.min(h * k.radarHeightFraction, w * 0.4);
+    // Radar: fraction of height, but never wider than the viewport allows —
+    // and shrunk further until the whole cluster (radar + bars + reserved
+    // text) fits the width, so readouts never run off-screen. The fixed-point
+    // iteration converges fast because the needed half-width is near-linear
+    // in the diameter; 6 passes cover the font-size floors' kink.
+    let diameter = Math.min(h * k.radarHeightFraction, w * 0.4);
+    const availHalf = w / 2 - k.edgeMarginPx;
+    for (let i = 0; i < 6 && availHalf > 0; i++) {
+      const needHalf = hudClusterHalfWidth(diameter);
+      if (needHalf <= availHalf) break;
+      diameter *= availHalf / needHalf;
+    }
     const radius = diameter / 2;
     this.radarRadiusPx = radius;
 
@@ -330,23 +427,39 @@ export class Hud implements IHud {
     this.layoutBar(this.shieldBar, radius + gap + barW / 2, radarCenterY, barW, barH);
 
     // Velocity readout sits left of the velocity bar, vertically centered.
+    // The box is sized to the measured glyphs by fitTextBlock() with its
+    // RIGHT edge anchored here — the old fixed-width box clipped glyphs once
+    // fontSize scaled up with the radar ("257" lost its leading digit).
     if (this.velocityText) {
-      this.velocityText.width = '90px';
-      this.velocityText.height = '30px';
-      this.velocityText.fontSize = Math.max(14, diameter * 0.09);
-      this.velocityText.left = `${-radius - gap - barW - 50}px`;
+      this.velocityFontPx = velocityFontSize(diameter);
+      this.velocityAnchorX = -radius - gap - barW - k.textGapPx;
+      this.velocityText.fontSize = this.velocityFontPx;
       this.velocityText.top = `${radarCenterY}px`;
       this.velocityText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
+      this.fitTextBlock(
+        this.velocityText,
+        this.velocityText.text,
+        this.velocityFontPx,
+        this.velocityAnchorX,
+        true,
+      );
     }
 
-    // Weapon label sits right of the shield bar, near its top.
+    // Weapon label sits right of the shield bar, near its top. LEFT edge
+    // anchored — same measured-fit treatment as the velocity readout.
     if (this.weaponText) {
-      this.weaponText.width = '160px';
-      this.weaponText.height = '30px';
-      this.weaponText.fontSize = Math.max(13, diameter * 0.075);
-      this.weaponText.left = `${radius + gap + barW + 85}px`;
+      this.weaponFontPx = weaponFontSize(diameter);
+      this.weaponAnchorX = radius + gap + barW + k.textGapPx;
+      this.weaponText.fontSize = this.weaponFontPx;
       this.weaponText.top = `${radarCenterY - barH * 0.32}px`;
       this.weaponText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+      this.fitTextBlock(
+        this.weaponText,
+        this.weaponText.text,
+        this.weaponFontPx,
+        this.weaponAnchorX,
+        false,
+      );
     }
 
     // Briefing text: centered, a little above the middle.
@@ -359,6 +472,11 @@ export class Hud implements IHud {
     }
 
     // Reticle ticks: short arms with a gap around dead center.
+    this.layoutReticleTicks(h);
+  }
+
+  /** Positions the four reticle tick arms around screen center for height h. */
+  private layoutReticleTicks(h: number): void {
     const tickLen = Math.max(6, h * 0.011);
     const tickThick = 2;
     const tickGap = Math.max(3, h * 0.005);
@@ -387,6 +505,35 @@ export class Hud implements IHud {
       right.left = `${tickGap + tickLen / 2}px`;
       right.top = '0px';
     }
+  }
+
+  /**
+   * Sizes a text block to its measured glyphs and positions it so the edge
+   * facing the radar stays pinned at anchorX (the box grows away from it).
+   * Replaces the old fixed-width boxes, which clipped glyphs whenever
+   * fontSize scaled up with the radar diameter. A last-resort clamp keeps
+   * the box on-screen at extreme aspect ratios.
+   */
+  private fitTextBlock(
+    block: TextBlock,
+    text: string,
+    fontSizePx: number,
+    anchorX: number,
+    anchorRight: boolean,
+  ): void {
+    const key = `${text}|${fontSizePx}|${anchorX}`;
+    if (this.fitKeys.get(block) === key) return;
+    this.fitKeys.set(block, key);
+
+    const width = Math.ceil(measureMonospaceText(text, fontSizePx)) + 2;
+    const height = Math.ceil(fontSizePx * 1.4);
+    block.width = `${width}px`;
+    block.height = `${height}px`;
+    // Keep the anchored edge fixed; grow the box away from the radar.
+    let center = anchorX + (anchorRight ? -width / 2 : width / 2);
+    const limit = Math.max(0, this.layoutW / 2 - width / 2 - HUD_CONSTANTS.edgeMarginPx);
+    center = Math.min(Math.max(center, -limit), limit);
+    block.left = `${center}px`;
   }
 
   private layoutBar(
@@ -456,22 +603,19 @@ export class Hud implements IHud {
     const color =
       v < 0 ? HUD_CONSTANTS.colors.velocityBackward : HUD_CONSTANTS.colors.velocityForward;
     if (this.velocityText) {
-      this.velocityText.text = `${Math.round(v)}`;
+      const text = `${Math.round(v)}`;
+      this.velocityText.text = text;
       this.velocityText.color = color;
+      // Re-fit when the digit count changes (e.g. "257" → "-120") so the
+      // box never clips and the right edge stays anchored at the bar.
+      this.fitTextBlock(this.velocityText, text, this.velocityFontPx, this.velocityAnchorX, true);
     }
     this.fillBar(this.velocityBar, Math.min(1, Math.abs(v) / HUD_CONSTANTS.maxVelocityKms), color);
   }
 
   private updateShield(state: HudState): void {
     const shield = clamp01(state.shield);
-    // Color thresholds from design/Orbit.md §4: green > 66%, yellow > 33%, red below.
-    const color =
-      shield > 0.66
-        ? HUD_CONSTANTS.colors.shieldHigh
-        : shield > 0.33
-          ? HUD_CONSTANTS.colors.shieldMid
-          : HUD_CONSTANTS.colors.shieldLow;
-    this.fillBar(this.shieldBar, shield, color);
+    this.fillBar(this.shieldBar, shield, shieldColor(shield));
   }
 
   private fillBar(bar: BarCells | null, fraction: number, color: string): void {
@@ -494,6 +638,15 @@ export class Hud implements IHud {
     this.weaponText.text = state.weaponName;
     this.weaponText.color = HUD_CONSTANTS.colors.weaponReady;
     this.weaponText.isVisible = state.weaponName.length > 0;
+    // Keep the box measured to the full name — the old fixed width clipped
+    // longer names ("PhotonRay" rendered as "Photor").
+    this.fitTextBlock(
+      this.weaponText,
+      state.weaponName,
+      this.weaponFontPx,
+      this.weaponAnchorX,
+      false,
+    );
   }
 
   private updateBriefing(state: HudState): void {
@@ -516,6 +669,7 @@ export class Hud implements IHud {
     this.weaponText = null;
     this.briefingText = null;
     this.reticleTicks = [];
+    this.fitKeys.clear();
   }
 }
 

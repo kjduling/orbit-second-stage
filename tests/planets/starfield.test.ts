@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
@@ -13,6 +13,7 @@ import {
   magnitudeToBrightness,
   magnitudeToColor,
   computeVisibleStarIndices,
+  starQuadHalfSize,
   STARFIELD_CONSTANTS,
   STARFIELD_MESH_NAME,
   type StarRecord,
@@ -23,6 +24,11 @@ import {
  * happy paths (dense/sparse counts, brightest-white/dimmest-reddish colors,
  * behind-camera culling, density switching, depth order) and sad paths (empty
  * catalog, invalid magnitudes clamped, camera at origin).
+ *
+ * Stars are camera-facing quads (4 vertices each — WebGPU has no point-size
+ * control, so GL points can't be used), which the index-buffer assertions
+ * below account for: every kept star contributes a two-triangle fan
+ * [v0,v1,v2, v0,v2,v3] over its four corner vertices.
  *
  * NullEngine + real Scene/Camera, no mocks — same pattern as the prototype
  * tests. Pure functions are tested directly; integration assertions read actual
@@ -78,6 +84,19 @@ describe('Starfield', () => {
       decDeg: (Math.asin(2 * next() - 1) * 180) / Math.PI,
       magnitude: 2 + next() * 6.5,
     }));
+  }
+
+  /** The two-triangle fan applyIndices() emits for star `star` (vertices 4·star…). */
+  function quadFan(star: number): number[] {
+    const v = star * 4;
+    return [v, v + 1, v + 2, v, v + 2, v + 3];
+  }
+
+  /** Star index owning each quad of an index buffer (6 indices per quad). */
+  function drawnStars(indices: ArrayLike<number>): Set<number> {
+    const stars = new Set<number>();
+    for (let o = 0; o < indices.length; o += 6) stars.add(Math.floor(indices[o] / 4));
+    return stars;
   }
 
   describe('parseStarCatalog', () => {
@@ -206,8 +225,29 @@ describe('Starfield', () => {
     });
   });
 
+  describe('starQuadHalfSize', () => {
+    it('matches the closed-form projection math', () => {
+      // fov = π/2 ⇒ tan(π/4) = 1: halfSize = R·px/H = 500·2/1000 = 1.
+      expect(starQuadHalfSize(Math.PI / 2, 500, 2, 1000)).toBeCloseTo(1, 10);
+    });
+
+    it('grows with FOV and target px, shrinks with viewport height', () => {
+      const base = starQuadHalfSize(0.8, 500, 2, 900);
+      expect(starQuadHalfSize(1.2, 500, 2, 900)).toBeGreaterThan(base);
+      expect(starQuadHalfSize(0.8, 500, 4, 900)).toBeCloseTo(base * 2, 10);
+      expect(starQuadHalfSize(0.8, 500, 2, 1800)).toBeCloseTo(base / 2, 10);
+    });
+
+    it('stays finite for degenerate FOV/height inputs (sad path)', () => {
+      // tan() diverges at fov = π and the height guard covers a zero viewport.
+      expect(Number.isFinite(starQuadHalfSize(Math.PI, 500, 2, 900))).toBe(true);
+      expect(Number.isFinite(starQuadHalfSize(0, 500, 2, 0))).toBe(true);
+      expect(starQuadHalfSize(0.8, 500, 2, 0)).toBeGreaterThan(0);
+    });
+  });
+
   describe('integration with the bundled catalog', () => {
-    it('dense mode creates a points-cloud mesh with 65K+ stars', () => {
+    it('dense mode creates a quad-billboard mesh with 65K+ stars', () => {
       const scene = buildScene();
       const starfield = createStarfield(scene);
 
@@ -216,12 +256,102 @@ describe('Starfield', () => {
       expect(mesh).toBeDefined();
       const positions = mesh!.getVerticesData('position');
       expect(positions).not.toBeNull();
-      expect(positions!.length / 3).toBe(starfield.starCount);
+      // One camera-facing quad (4 vertices) per star.
+      expect(positions!.length / 3).toBe(starfield.starCount * 4);
 
       const material = mesh!.material as StandardMaterial;
-      expect(material.pointsCloud).toBe(true);
+      // Quads, not GL points — WebGPU rasterizes point-list at a fixed 1px.
+      expect(material.pointsCloud).toBe(false);
       expect(material.disableLighting).toBe(true);
-      expect(material.pointSize).toBe(STARFIELD_CONSTANTS.pointSize);
+      // Quads face the camera via radial orientation; both sides render so
+      // winding order never matters.
+      expect(material.backFaceCulling).toBe(false);
+
+      starfield.dispose();
+    });
+
+    it('sizes star quads for a constant apparent size, independent of hardware scaling', () => {
+      const scene = buildScene();
+      const camera = buildCamera(scene);
+      const starfield = new Starfield(skyFixtureStars(1));
+      starfield.create(scene);
+      starfield.updateCamera(camera);
+      const mesh = scene.getMeshByName(STARFIELD_MESH_NAME)!;
+
+      // NullEngine has no canvas, so the viewport height comes from
+      // getRenderHeight() × hardware scaling level. Pin both to simulate a
+      // DPR-1 display with a 1000px-tall CSS viewport.
+      const heightSpy = vi.spyOn(engine, 'getRenderHeight').mockReturnValue(1000);
+      const scalingSpy = vi.spyOn(engine, 'getHardwareScalingLevel').mockReturnValue(1);
+      starfield.updateCamera(camera);
+
+      const expectedHalf = starQuadHalfSize(
+        camera.fov,
+        STARFIELD_CONSTANTS.shellRadius,
+        STARFIELD_CONSTANTS.apparentSizePx,
+        1000,
+      );
+      // Star 0's quad edge (corner v0 → v1) is exactly 2× the half-size…
+      // (relative tolerance: positions are Float32 and the shell radius is
+      // 500, so corner quantization alone is ~1e-4 relative on a ~0.85 edge).
+      const edgeLength = (positions: ArrayLike<number>): number =>
+        Math.hypot(
+          positions[3] - positions[0],
+          positions[4] - positions[1],
+          positions[5] - positions[2],
+        );
+      const expectEdge = (positions: ArrayLike<number>, expected: number): void => {
+        expect(Math.abs(edgeLength(positions) - expected) / expected).toBeLessThan(1e-4);
+      };
+      expectEdge(mesh.getVerticesData('position')!, expectedHalf * 2);
+
+      // Simulate a DPR-2 display: same CSS viewport, framebuffer doubles and
+      // the hardware scaling level halves. Geometry must NOT change — that is
+      // the whole point of quads replacing GL points (whose sizes were
+      // framebuffer pixels and shrank to half apparent size at DPR 2).
+      heightSpy.mockReturnValue(2000);
+      scalingSpy.mockReturnValue(0.5);
+      starfield.updateCamera(camera);
+      expectEdge(mesh.getVerticesData('position')!, expectedHalf * 2);
+
+      // A genuinely taller CSS viewport (2000px at level 1) halves the world
+      // size — the apparent pixel size is what stays constant.
+      heightSpy.mockReturnValue(2000);
+      scalingSpy.mockReturnValue(1);
+      starfield.updateCamera(camera);
+      expectEdge(mesh.getVerticesData('position')!, expectedHalf);
+
+      heightSpy.mockRestore();
+      scalingSpy.mockRestore();
+      starfield.dispose();
+    });
+
+    it('orients each quad perpendicular to its radial direction, centered on the shell', () => {
+      const scene = buildScene();
+      const camera = buildCamera(scene);
+      const starfield = new Starfield(skyFixtureStars(8));
+      starfield.create(scene);
+      starfield.updateCamera(camera);
+      const positions = scene.getMeshByName(STARFIELD_MESH_NAME)!.getVerticesData('position')!;
+
+      for (const star of [0, 3, 7]) {
+        const p = star * 12;
+        // Centroid of the four corners sits on the shell sphere…
+        const cx = (positions[p] + positions[p + 3] + positions[p + 6] + positions[p + 9]) / 4;
+        const cy = (positions[p + 1] + positions[p + 4] + positions[p + 7] + positions[p + 10]) / 4;
+        const cz = (positions[p + 2] + positions[p + 5] + positions[p + 8] + positions[p + 11]) / 4;
+        expect(Math.hypot(cx, cy, cz)).toBeCloseTo(STARFIELD_CONSTANTS.shellRadius, 3);
+        // …and the quad plane is perpendicular to the radial direction, so the
+        // star faces the (shell-centered) camera head-on. Checked as a cosine
+        // (relative) because Float32 corner quantization at radius 500 makes
+        // the raw dot product noisy (~1e-2 absolute on ~400-magnitude terms).
+        const ex = positions[p + 3] - positions[p];
+        const ey = positions[p + 4] - positions[p + 1];
+        const ez = positions[p + 5] - positions[p + 2];
+        const dot = ex * cx + ey * cy + ez * cz;
+        const cosine = Math.abs(dot) / (Math.hypot(ex, ey, ez) * STARFIELD_CONSTANTS.shellRadius);
+        expect(cosine).toBeLessThan(1e-4);
+      }
 
       starfield.dispose();
     });
@@ -232,7 +362,8 @@ describe('Starfield', () => {
       const colors = scene.getMeshByName(STARFIELD_MESH_NAME)!.getVerticesData('color')!;
       const vertexCount = colors.length / 4;
 
-      // Storage is dimmest-first: vertex 0 is the dimmest, last is brightest.
+      // Storage is dimmest-first: the first quad belongs to the dimmest star,
+      // the last quad to the brightest (all four corners share one color).
       const dimmest = colors.slice(0, 3);
       const brightest = colors.slice((vertexCount - 1) * 4, (vertexCount - 1) * 4 + 3);
 
@@ -261,10 +392,13 @@ describe('Starfield', () => {
       expect(starfield.starCount).toBeLessThan(denseCount / 2);
       expect(starfield.starCount).toBeGreaterThanOrEqual(6_000);
 
-      // Before any updateCamera the index buffer covers exactly the sparse range.
+      // Before any updateCamera the index buffer covers exactly the sparse
+      // range: one quad fan per kept star, contiguous and in storage order.
       const indices = Array.from(scene.getMeshByName(STARFIELD_MESH_NAME)!.getIndices()!);
-      expect(indices).toHaveLength(expectedSparse);
-      expect(indices.every((index, i) => index === denseCount - expectedSparse + i)).toBe(true);
+      expect(indices).toHaveLength(expectedSparse * 6);
+      for (let k = 0; k < expectedSparse; k += 1) {
+        expect(indices.slice(k * 6, k * 6 + 6)).toEqual(quadFan(denseCount - expectedSparse + k));
+      }
 
       starfield.dispose();
     });
@@ -282,13 +416,22 @@ describe('Starfield', () => {
       starfield.dispose();
     });
 
-    it('index buffer is ascending — brightest stars draw last', () => {
+    it('index buffer draws stars in ascending order — brightest last', () => {
       const scene = buildScene();
       const starfield = createStarfield(scene);
       const indices = Array.from(scene.getMeshByName(STARFIELD_MESH_NAME)!.getIndices()!);
 
-      for (let i = 1; i < indices.length; i += 1) {
-        expect(indices[i]).toBeGreaterThan(indices[i - 1]);
+      expect(indices.length % 6).toBe(0);
+      let previousStar = -1;
+      for (let o = 0; o < indices.length; o += 6) {
+        // Each group of six is one quad fan; its first index is the star's
+        // first vertex, so star order is strictly ascending (dimmest-first
+        // storage ⇒ brightest drawn last).
+        const star = indices[o] / 4;
+        expect(Number.isInteger(star)).toBe(true);
+        expect(star).toBeGreaterThan(previousStar);
+        previousStar = star;
+        expect(indices.slice(o, o + 6)).toEqual(quadFan(star));
       }
 
       starfield.dispose();
@@ -303,7 +446,7 @@ describe('Starfield', () => {
 
       // Fixture: one star straight ahead, one straight behind, one to the side.
       // Equal magnitudes keep the constructor's dimmest-first sort stable, so
-      // vertex indices match fixture order (0=ahead, 1=behind, 2=side).
+      // star indices match fixture order (0=ahead, 1=behind, 2=side).
       const ahead = raDecForDirection(forward);
       const behind = raDecForDirection(forward.scale(-1));
       const side = raDecForDirection(Vector3.Cross(forward, Vector3.Up()).normalize());
@@ -316,8 +459,9 @@ describe('Starfield', () => {
       starfield.updateCamera(camera);
 
       const indices = Array.from(scene.getMeshByName(STARFIELD_MESH_NAME)!.getIndices()!);
-      expect(indices).toContain(0); // ahead — visible
-      expect(indices).not.toContain(1); // behind — culled
+      const drawn = drawnStars(indices);
+      expect(drawn.has(0)).toBe(true); // ahead — visible
+      expect(drawn.has(1)).toBe(false); // behind — culled
     });
 
     it('setDensity re-applies culling with the last known view (regression)', () => {
@@ -339,8 +483,9 @@ describe('Starfield', () => {
       // density switch silently disabled culling until the camera moved again.
       starfield.setDensity('dense');
       const indices = Array.from(scene.getMeshByName(STARFIELD_MESH_NAME)!.getIndices()!);
-      expect(indices).toContain(0); // ahead — visible
-      expect(indices).not.toContain(1); // behind — still culled after the switch
+      const drawn = drawnStars(indices);
+      expect(drawn.has(0)).toBe(true); // ahead — visible
+      expect(drawn.has(1)).toBe(false); // behind — still culled after the switch
 
       starfield.dispose();
     });
@@ -355,7 +500,7 @@ describe('Starfield', () => {
       const indices = scene.getMeshByName(STARFIELD_MESH_NAME)!.getIndices()!;
       expect(indices.length).toBeGreaterThan(0);
       // A ~46° vertical FOV + margin keeps well under 60% of the sphere.
-      expect(indices.length).toBeLessThan(2000 * 0.6);
+      expect(indices.length / 6).toBeLessThan(2000 * 0.6);
     });
 
     it('follows the camera (skybox shell re-centers) and throttles tiny moves', () => {
@@ -414,7 +559,8 @@ describe('Starfield', () => {
 
       starfield.updateCamera(camera);
       const indices = scene.getMeshByName(STARFIELD_MESH_NAME)!.getIndices()!;
-      expect(indices).toHaveLength(300);
+      // No culling: every star contributes its full quad fan.
+      expect(indices).toHaveLength(300 * 6);
 
       starfield.dispose();
     });
