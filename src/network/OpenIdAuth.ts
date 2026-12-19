@@ -253,6 +253,13 @@ export class HttpOpenIdVerificationClient implements OpenIdVerificationClient {
     this.options = options;
   }
 
+  /**
+   * POSTs the signed fields to Steam and resolves with `is_valid`.
+   *
+   * @throws {OpenIdAuthError} {@link OpenIdAuthErrorCode.NetworkError} when no
+   * fetch implementation is available, the request fails, or Steam returns a
+   * non-2xx status.
+   */
   async checkAuthentication(fields: Record<string, string>): Promise<boolean> {
     const url = this.options.loginUrl ?? STEAM_OPENID_LOGIN_URL;
     const fetchImpl = this.options.fetchImpl ?? globalThis.fetch;
@@ -308,6 +315,13 @@ export class HttpAppOwnershipClient implements AppOwnershipClient {
     this.options = options;
   }
 
+  /**
+   * GETs `ISteamUser/CheckAppOwnership/v1` and defensively parses the payload.
+   *
+   * @throws {OpenIdAuthError} {@link OpenIdAuthErrorCode.NetworkError} when no
+   * fetch implementation is available, the request fails, or the payload is
+   * malformed.
+   */
   async checkAppOwnership(steamId64: string, appId: number): Promise<boolean> {
     const base = this.options.apiBase ?? DEFAULT_STEAM_WEB_API_BASE;
     const query = new URLSearchParams({

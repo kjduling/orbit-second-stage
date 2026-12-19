@@ -275,6 +275,15 @@ export class Starfield implements IStarfield {
   /** Quad half-size the current positions were built for (resize detection). */
   private appliedHalfSize = 0;
 
+  /**
+   * Copies + sorts the star list dimmest-first (the storage invariant — see
+   * the class note), locates the sparse-mode suffix, and precomputes unit
+   * directions and per-star quad tangent bases so create()/resize rebuilds are
+   * pure arithmetic.
+   *
+   * @param stars — Catalog records; defaults to the bundled Tycho-2 catalog.
+   * Injected fixtures get the same sort treatment as the generated file.
+   */
   constructor(stars: StarRecord[] = parseStarCatalog(catalogRaw)) {
     // Copy + sort so injected fixtures get the same dimmest-first invariant
     // the generated catalog file already satisfies.

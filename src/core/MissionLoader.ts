@@ -139,46 +139,80 @@ export function listAvailableMissions(
 }
 
 /**
- * Mission data structure matching the JSON schema.
+ * Mission data structure matching the JSON schema
+ * (data/missions/mission.schema.json).
  */
 export interface MissionData {
+  /** Mission display name. */
   name: string;
+  /** Briefing text lines displayed to the player. */
   briefing: string[];
+  /** Player ship spawn state. */
   playerStart: {
+    /** Start position [x, y, z] in Y-up coordinates. */
     position: [number, number, number];
+    /** Player ship model file (GLTF/GLB). */
     model: string;
+    /** Player ship name. */
     name: string;
   };
+  /** Target objects (ships, stations, planets) in the mission. */
   targets: TargetDef[];
+  /** Waypoint positions [x, y, z] for navigation. */
   waypoints?: [number, number, number][];
+  /** Mission events (triggers and actions). */
   events?: EventDef[];
+  /** Reference point for object/player positioning. */
   cursor?: CursorDef;
+  /** Planet property modifications applied when the mission loads. */
   planetMods?: PlanetModDef[];
+  /** Other mission files to include (resolved before parsing). */
   includes?: string[];
+  /** Enable verbose mission loading logs. */
   verbose?: boolean;
 }
 
+/** A target object (ship, station) defined in the mission file. */
 export interface TargetDef {
+  /** Unique identifier for targeting/events. */
   name: string;
+  /** Model file (GLTF/GLB) from the models/ directory. */
   model: string;
+  /** Points awarded on destruction. */
   score: number;
+  /** AI behavior strategy ('Sit*' hold position, 'Hunt*' pursue, or 'DoNothing'). */
   strategy: 'Sit1' | 'Sit2' | 'Sit3' | 'Sit4' | 'Hunt1' | 'Hunt2' | 'Hunt3' | 'Hunt4' | 'DoNothing';
+  /** True = allied, false = enemy. */
   friendly: boolean;
+  /** Initially hidden from view (default false). */
   hidden?: boolean;
+  /** Weapon index (defaults to spare/enemy weapons). */
   weaponIndex?: number;
+  /** Maximum shield capacity. */
   maxShields?: number;
+  /** Shield regeneration rate. */
   shieldRegen?: number;
+  /** Rotation speed multiplier. */
   turnRate?: number;
+  /** Maximum forward velocity. */
   speed?: number;
+  /** Not shown on radar or with name labels (default false). */
   invisible?: boolean;
+  /** Target position [x, y, z] relative to the cursor. */
   position?: [number, number, number];
 }
 
+/** A trigger/action pair scripted in the mission file. */
 export interface EventDef {
+  /** Optional event identifier. */
   name?: string;
+  /** What triggers this event. */
   trigger: 'Approach' | 'Depart' | 'True' | 'Score' | 'Destroy' | 'Alarm' | 'StopNear' | 'Shields';
+  /** Parameter for the trigger (distance, score value, target name, etc.). */
   triggerValue?: number | string;
+  /** Initial state — true = enabled (default true). */
   enabled?: boolean;
+  /** What happens when triggered. */
   action:
     | 'Message'
     | 'Hide'
@@ -197,23 +231,37 @@ export interface EventDef {
     | 'HidePlanet'
     | 'UnhidePlanet'
     | 'Betray';
+  /** Parameter for the action (message text, target name, points, etc.). */
   actionValue?: number | string;
 }
 
+/** Reference point for object/player positioning. */
 export interface CursorDef {
+  /** Planet or object name to reference. */
   name: string;
+  /** X offset from the referenced object. */
   offsetX?: number;
+  /** Y offset from the referenced object. */
   offsetY?: number;
+  /** Z offset from the referenced object. */
   offsetZ?: number;
 }
 
+/** A planet property modification applied when the mission loads. */
 export interface PlanetModDef {
+  /** Planet to modify. */
   name: string;
+  /** Rename the planet. */
   newName?: string;
+  /** Move the planet to the cursor position. */
   reposition?: boolean;
+  /** Hide this planet. */
   hidden?: boolean;
+  /** Change texture map (PNG/WebP). */
   texture?: string;
+  /** Set axial tilt (degrees). */
   oblicity?: number;
+  /** Set radius (km, auto-converted via SolarScale). */
   radius?: number;
 }
 

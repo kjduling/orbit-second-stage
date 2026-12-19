@@ -66,7 +66,9 @@ export interface RelayEnvelope {
 
 /** A connected peer as seen by the relay. */
 export interface RelayPeerInfo {
+  /** Stable peer id (identity policy is transport-specific — see WebSocketTransport's assignPeerId). */
   peerId: string;
+  /** Transport the peer is connected on. */
   transport: TransportKind;
 }
 
@@ -87,7 +89,9 @@ export interface RelayTransport {
   stop(): Promise<void>;
   /** Deliver a payload to one peer; false when the peer is unreachable. */
   send(peerId: string, data: Uint8Array): Promise<boolean>;
-} /** Events a Steam SDR backend pushes into its transport. */
+}
+
+/** Events a Steam SDR backend pushes into its transport. */
 export interface SdrBackendEvents {
   onDatagram?: (peerId: string, data: Uint8Array) => void;
   onPeerConnected?: (peerId: string) => void;
@@ -192,7 +196,9 @@ export class SteamSdrTransport implements RelayTransport {
     if (!this.running) return false;
     return this.backend.send(peerId, data);
   }
-} /** Minimal socket surface the WebSocket transport needs (ws-compatible). */
+}
+
+/** Minimal socket surface the WebSocket transport needs (ws-compatible). */
 export interface RelaySocket {
   send(data: Uint8Array): void;
   close(): void;
@@ -310,6 +316,7 @@ export class WebSocketTransport implements RelayTransport {
     return `ws-peer-${++this.nextPeerSeq}`;
   }
 }
+/** Options for constructing a {@link RelayServer}. */
 export interface RelayServerOptions {
   /** Transports to register up front; equivalent to addTransport() for each. */
   transports?: RelayTransport[];

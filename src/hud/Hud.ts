@@ -109,10 +109,15 @@ export function projectBlipToRadar(
   return { x: localX * scale, y: -localZ * scale };
 }
 
-/** Readout font sizes as a function of radar diameter — shared by layout() and the cluster-fit math. */
+/**
+ * Velocity readout font size for a given radar diameter — shared by layout()
+ * and the cluster-fit math so both agree on the glyph budget.
+ */
 function velocityFontSize(diameter: number): number {
   return Math.max(14, diameter * 0.09);
 }
+
+/** Weapon label font size for a given radar diameter (see {@link velocityFontSize}). */
 function weaponFontSize(diameter: number): number {
   return Math.max(13, diameter * 0.075);
 }
@@ -124,16 +129,22 @@ function shieldColor(shield: number): string {
   return HUD_CONSTANTS.colors.shieldLow;
 }
 
+/** Lazily-created 2D context used for text measurement (null until first successful attempt). */
+let measureContext: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null = null;
+/** True once context creation has failed — stops retrying on every call. */
+let measureUnavailable = false;
+
 /**
  * Measures monospace text with the same font metrics Babylon's GUI uses.
  *
  * OffscreenCanvas is feature-detected so jsdom (vitest) never touches a real
  * canvas; where measurement is unavailable we fall back to a slightly-wide
  * constant monospace advance. Pure function — unit-tested directly.
+ *
+ * @param text — String to measure.
+ * @param fontSizePx — Font size in CSS pixels.
+ * @returns Measured width in pixels (fallback estimate when no canvas is available).
  */
-let measureContext: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null = null;
-let measureUnavailable = false;
-
 export function measureMonospaceText(text: string, fontSizePx: number): number {
   if (!measureContext && !measureUnavailable) {
     try {
@@ -175,14 +186,24 @@ export function hudClusterHalfWidth(diameter: number): number {
   return Math.max(side + velocityText, side + weaponText);
 }
 
+/** One vertical scan-line bar (velocity or shield): a framed container plus its cell stack. */
 interface BarCells {
+  /** Framed outer rectangle, sized/positioned by layoutBar(). */
   container: Rectangle;
+  /** Cell rectangles, bottom (index 0) to top — visibility encodes the fill level. */
   cells: Rectangle[];
   /** Last fill fraction drawn — skip repaints when unchanged. */
   lastFill: number;
+  /** Last color drawn — a change forces every cell to repaint. */
   lastColor: string;
 }
 
+/**
+ * Babylon GUI implementation of {@link IHud} — see the file header for the
+ * layout overview. Controls are built once in create() and only repositioned
+ * when the viewport changes; per-frame updates repaint just what changed
+ * (fill fractions, text content), so idle frames cost almost nothing.
+ */
 export class Hud implements IHud {
   private adt: AdvancedDynamicTexture | null = null;
   /** Cached engine handle for viewport-size queries in layout(). */
@@ -229,6 +250,10 @@ export class Hud implements IHud {
     this.headingRad = headingRad;
   }
 
+  /**
+   * Builds the fullscreen GUI texture and every control, then runs the first
+   * layout pass. Call once per scene; update() drives everything after that.
+   */
   public create(scene: Scene): void {
     this.adt = AdvancedDynamicTexture.CreateFullscreenUI(HUD_MESH_NAME, true, scene);
     this.engine = scene.getEngine();
@@ -249,6 +274,11 @@ export class Hud implements IHud {
 
   // ---------------------------------------------------------------- build --
 
+  /**
+   * Builds the radar disc, inner range ring, quadrant spokes, and the pooled
+   * blip ellipses as children of root. Blips start hidden; updateBlips()
+   * positions/colors them per frame.
+   */
   private buildRadar(root: Container): void {
     const c = HUD_CONSTANTS.colors;
 
@@ -297,6 +327,7 @@ export class Hud implements IHud {
     }
   }
 
+  /** Builds the four centered reticle ticks; layoutReticleTicks() positions them. */
   private buildReticle(root: Container): void {
     // Small centered cross with a gap — four ticks around screen center.
     for (let i = 0; i < 4; i++) {
@@ -310,6 +341,7 @@ export class Hud implements IHud {
     }
   }
 
+  /** Builds the velocity/weapon/briefing text blocks and the two scan-line bars. */
   private buildText(root: Container): void {
     const velocity = new TextBlock('hud-velocity', '0');
     velocity.fontFamily = 'monospace';
@@ -336,6 +368,11 @@ export class Hud implements IHud {
     this.shieldBar = this.buildBar(root, 'hud-shield-bar');
   }
 
+  /**
+   * Builds one vertical bar: a framed container plus its cell stack. The
+   * returned handle starts with repaint state reset so the first fillBar()
+   * always paints.
+   */
   private buildBar(root: Container, name: string): BarCells {
     const container = new Rectangle(name);
     container.background = HUD_CONSTANTS.colors.barEmpty;
@@ -536,6 +573,10 @@ export class Hud implements IHud {
     block.left = `${center}px`;
   }
 
+  /**
+   * Sizes/positions one bar and its cells for the current layout (cell 0 at
+   * the bottom), then forces a repaint by resetting the cached fill.
+   */
   private layoutBar(
     bar: BarCells | null,
     centerX: number,
@@ -563,6 +604,10 @@ export class Hud implements IHud {
 
   // --------------------------------------------------------------- update --
 
+  /**
+   * Refreshes the HUD for one frame: relayouts if the viewport changed, then
+   * repaints blips, velocity, shield, weapon, and briefing from the snapshot.
+   */
   public update(state: HudState): void {
     if (!this.adt) return;
     this.layout();
@@ -573,6 +618,10 @@ export class Hud implements IHud {
     this.updateBriefing(state);
   }
 
+  /**
+   * Projects each blip into radar-local space, hides anything past the rim,
+   * and hides unused pool entries. Blips beyond the pool size are dropped.
+   */
   private updateBlips(state: HudState): void {
     const radius = this.radarRadiusPx;
     // Radar range in game units mapped to the radar radius. Phase 7.1 makes
@@ -598,6 +647,7 @@ export class Hud implements IHud {
     }
   }
 
+  /** Repaints the velocity readout (green forward / red backward) and fills the bar to |v| / maxVelocityKms. */
   private updateVelocity(state: HudState): void {
     const v = state.velocityKms;
     const color =
@@ -613,11 +663,16 @@ export class Hud implements IHud {
     this.fillBar(this.velocityBar, Math.min(1, Math.abs(v) / HUD_CONSTANTS.maxVelocityKms), color);
   }
 
+  /** Fills the shield bar with the clamped shield fraction and its threshold color. */
   private updateShield(state: HudState): void {
     const shield = clamp01(state.shield);
     this.fillBar(this.shieldBar, shield, shieldColor(shield));
   }
 
+  /**
+   * Repaints a scan-line bar only when the fill fraction or color changed:
+   * cells below the filled count become visible, the rest hide.
+   */
   private fillBar(bar: BarCells | null, fraction: number, color: string): void {
     if (!bar) return;
     if (fraction === bar.lastFill && color === bar.lastColor) return;
@@ -633,6 +688,7 @@ export class Hud implements IHud {
     bar.lastColor = color;
   }
 
+  /** Shows/hides the weapon label and re-fits its box to the current name. */
   private updateWeapon(state: HudState): void {
     if (!this.weaponText) return;
     this.weaponText.text = state.weaponName;
@@ -649,12 +705,14 @@ export class Hud implements IHud {
     );
   }
 
+  /** Shows/hides the center-screen orange briefing text. */
   private updateBriefing(state: HudState): void {
     if (!this.briefingText) return;
     this.briefingText.text = state.briefing;
     this.briefingText.isVisible = state.briefing.length > 0;
   }
 
+  /** Disposes the GUI texture and drops every control reference. Idempotent. */
   public dispose(): void {
     this.adt?.dispose();
     this.adt = null;

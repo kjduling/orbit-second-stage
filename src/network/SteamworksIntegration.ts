@@ -21,6 +21,7 @@ export const DEFAULT_MAX_PLAYERS = 16;
  * thousands — never show up in the list or get joined by accident.
  */
 export const PROJECT_TAG_KEY = 'projectTag';
+/** The tag value stamped on every lobby we host (see {@link PROJECT_TAG_KEY}). */
 export const PROJECT_TAG = 'orbit-second-stage';
 
 /** Mirrors UE's EOnJoinSessionCompleteResult / MOSS's EMOSSJoinResult. */
@@ -56,17 +57,25 @@ export interface FindSessionsOptions {
 
 /** Mirrors FMOSSSessionInfo. */
 export interface LobbyInfo {
-  lobbyId: string; // Steam lobby id as decimal string
+  /** Steam lobby id as decimal string. */
+  lobbyId: string;
+  /** Advertised lobby name (HostOptions.serverName equivalent). */
   serverName: string;
-  ownerName: string; // persona name of the lobby owner
+  /** Persona name of the lobby owner. */
+  ownerName: string;
+  /** Players currently in the lobby. */
   currentPlayers: number;
+  /** Lobby capacity ({@link DEFAULT_MAX_PLAYERS} when the host omitted one). */
   maxPlayers: number;
+  /** True for unlisted lobbies. */
   isPrivate: boolean;
 }
 
 /** Local user identity (steamworks.js localplayer). */
 export interface SteamIdentity {
-  steamId: string; // SteamID64 as decimal string
+  /** SteamID64 as decimal string. */
+  steamId: string;
+  /** Persona name of the signed-in user. */
   personaName: string;
 }
 
@@ -74,7 +83,9 @@ export interface SteamIdentity {
 export interface SteamStatus {
   /** True when steamworks.js initialized and Steam is running. */
   available: boolean;
+  /** Steam app id the client is running against ({@link resolveAppId}). */
   appId: number;
+  /** Signed-in user identity; null when unavailable. */
   identity: SteamIdentity | null;
   /** Populated when available === false (e.g. "Steam client not running"). */
   error: string | null;
@@ -100,17 +111,25 @@ export const SteamIpc = {
   leave: 'steam:leave',
   send: 'steam:send',
   authTicket: 'steam:auth-ticket',
-  events: 'steam:event', // main → renderer push channel
+  /** Main → renderer push channel. */
+  events: 'steam:event',
 } as const;
 
 /** Renderer-facing bridge shape exposed as window.steam by the preload. */
 export interface SteamBridge {
+  /** Current Steam availability + identity snapshot. */
   getStatus(): Promise<SteamStatus>;
+  /** Host a lobby with the given options; resolves with success. */
   hostSession(options?: HostOptions): Promise<boolean>;
+  /** List lobbies matching the filter (project tag applied by default). */
   findSessions(options?: FindSessionsOptions): Promise<LobbyInfo[]>;
+  /** Join a lobby by id; resolves with the typed join result. */
   joinSession(lobbyId: string): Promise<SteamJoinResult>;
+  /** Leave the current session/lobby. */
   leaveSession(): Promise<void>;
+  /** Send raw bytes to every peer in the current lobby. */
   sendToLobby(data: Uint8Array): Promise<boolean>;
+  /** Steamworks auth ticket for the current session, or null when unavailable. */
   getAuthTicket(): Promise<number[] | null>;
   /** Subscribe to main→renderer events; returns an unsubscribe function. */
   onEvent(callback: (event: SteamEvent) => void): () => void;
@@ -150,13 +169,19 @@ export function usablePersonaName(name: string | null | undefined): string | nul
 
 /** Raw lobby shape as delivered by steamworks.js (bigint ids, optional fields). */
 export interface RawLobby {
+  /** Lobby id (bigint from steamworks.js; string/number tolerated). */
   id?: bigint | string | number;
+  /** Current member count. */
   getMemberCount?(): bigint | number;
+  /** Member limit, or null when unlimited/unknown. */
   getMemberLimit?(): bigint | number | null;
+  /** Lobby owner reference (steamId64 when available). */
   getOwner?(): { steamId64?: bigint | string | number } | undefined | null;
+  /** Reads a string lobby data key; undefined/null when absent. */
   getData?(key: string): string | null | undefined;
 }
 
+/** Invokes a steamworks.js accessor, swallowing throws into undefined. */
 const safeCall = <T>(fn: () => T | undefined): T | undefined => {
   try {
     return fn();
@@ -165,11 +190,13 @@ const safeCall = <T>(fn: () => T | undefined): T | undefined => {
   }
 };
 
+/** Formats a bigint/string/number id as a decimal string ('0' when absent). */
 const toDecimalString = (value: bigint | string | number | undefined | null): string => {
   if (value === undefined || value === null) return '0';
   return typeof value === 'bigint' ? value.toString() : String(value);
 };
 
+/** Coerces a bigint/number to a finite number, falling back when not finite. */
 const toFiniteNumber = (value: bigint | number | null | undefined, fallback: number): number => {
   if (value === undefined || value === null) return fallback;
   const n = typeof value === 'bigint' ? Number(value) : value;

@@ -344,7 +344,12 @@ export class ServerDiscovery {
     this.options = options;
   }
 
-  /** Query Steam and return the normalized list (empty when none found). */
+  /**
+   * Query Steam and return the normalized list (empty when none found).
+   *
+   * @throws {ServerDiscoveryError} Propagated from the injected service seam
+   * (invalid appid, rate-limit exhaustion, transport failure, bad payload).
+   */
   async getServerList(query: GetServerListQuery): Promise<DiscoveredServer[]> {
     const payload = await this.options.service.getServerList(query);
     return parseServerListPayload(payload);

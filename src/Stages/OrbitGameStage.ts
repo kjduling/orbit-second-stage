@@ -103,6 +103,8 @@ export class OrbitGameStage extends Stage {
    * planets plotted from their scene positions relative to the ship, plus
    * static throttle/shield/velocity/briefing values matching the original
    * game's opening screenshot.
+   *
+   * @returns The placeholder HUD snapshot for this frame.
    */
   private buildHudState() {
     const ship = this.scene.getMeshByName('ship');
