@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from 'vitest';
-import { Logger, LogLevel, LogTimestampFormat } from '../src/Logger.js';
+import { Logger, LogLevel, LogTimestampFormat } from '../../src/util/Logger.js';
 
 /**
  * Test suite for Logger class
@@ -41,20 +41,20 @@ describe('Logger', () => {
     Logger.setProduction(false);
 
     // Mock all console methods
-    consoleInfoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
-    consoleDebugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
-    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    consoleTraceSpy = vi.spyOn(console, 'trace').mockImplementation(() => {});
-    consoleClearSpy = vi.spyOn(console, 'clear').mockImplementation(() => {});
-    consoleTimeSpy = vi.spyOn(console, 'time').mockImplementation(() => {});
-    consoleTimeEndSpy = vi.spyOn(console, 'timeEnd').mockImplementation(() => {});
-    consoleGroupSpy = vi.spyOn(console, 'group').mockImplementation(() => {});
-    consoleGroupEndSpy = vi.spyOn(console, 'groupEnd').mockImplementation(() => {});
-    consoleGroupCollapsedSpy = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => {});
-    consoleDirSpy = vi.spyOn(console, 'dir').mockImplementation(() => {});
-    consoleDirxmlSpy = vi.spyOn(console, 'dirxml').mockImplementation(() => {});
-    consoleTableSpy = vi.spyOn(console, 'table').mockImplementation(() => {});
+    consoleInfoSpy = vi.spyOn(console, 'info').mockImplementation(() => { });
+    consoleDebugSpy = vi.spyOn(console, 'debug').mockImplementation(() => { });
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
+    consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => { });
+    consoleTraceSpy = vi.spyOn(console, 'trace').mockImplementation(() => { });
+    consoleClearSpy = vi.spyOn(console, 'clear').mockImplementation(() => { });
+    consoleTimeSpy = vi.spyOn(console, 'time').mockImplementation(() => { });
+    consoleTimeEndSpy = vi.spyOn(console, 'timeEnd').mockImplementation(() => { });
+    consoleGroupSpy = vi.spyOn(console, 'group').mockImplementation(() => { });
+    consoleGroupEndSpy = vi.spyOn(console, 'groupEnd').mockImplementation(() => { });
+    consoleGroupCollapsedSpy = vi.spyOn(console, 'groupCollapsed').mockImplementation(() => { });
+    consoleDirSpy = vi.spyOn(console, 'dir').mockImplementation(() => { });
+    consoleDirxmlSpy = vi.spyOn(console, 'dirxml').mockImplementation(() => { });
+    consoleTableSpy = vi.spyOn(console, 'table').mockImplementation(() => { });
   });
 
   afterEach(() => {

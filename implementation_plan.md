@@ -528,14 +528,14 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 | `Event` + 16 `*Action` classes                                                                                  | `src/sim/events/`             | Command pattern for §21.2 actions                                    |
 | `LockSystem`, `WaypointSystem`, `GravitySystem`                                                                 | `src/sim/`                    | subsystems per §14–16                                                |
 | `Strategy` (interface) + 9 impls                                                                                | `src/sim/ai/`                 | §6.2 AI                                                              |
-| `MissionFileLoader`, `MissionLoader`, `MissionFile` (JSON per schema)   | `src/missions/`               | §20–21                                                              |
+| `MissionFileLoader`, `MissionLoader`, `MissionFile` (JSON per schema)                                           | `src/missions/`               | §20–21                                                               |
 | `Game`                                                                                                          | `src/game/Game.ts`            | engine, loop, state machine, pause                                   |
 | `UniverseBuilder`                                                                                               | `src/game/UniverseBuilder.ts` | startup construction order (§2.3)                                    |
 | `SceneFactory`                                                                                                  | `src/render/SceneFactory.ts`  | camera/lights/clip from player state                                 |
 | `PlanetView`, `RingView`, `Starfield`, `ShipView`, `MissileView`, `ExplosionView`, `NamesRenderer`, `JunkField` | `src/render/`                 | visual mirrors of sim state                                          |
 | `HudManager` + HUD component classes                                                                            | `src/hud/`                    | §17–18                                                               |
 | `InputManager` + controllers                                                                                    | `src/input/`                  | §5                                                                   |
-| `PreferencesService`, `SaveService`, `AudioService`, `ScreenshotService` (Logger already exists in `src/util/`)                          | `src/services/`               | §22–23                                                               |
+| `PreferencesService`, `SaveService`, `AudioService`, `ScreenshotService` (Logger already exists in `src/util/`) | `src/services/`               | §22–23                                                               |
 
 ### Inheritance / composition notes
 
