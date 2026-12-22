@@ -1,0 +1,52 @@
+{
+  "name": "Jupiter Deep Scan",
+  "briefing": [
+    "Jupiter Deep Scan",
+    "",
+    "Investigate unusual signals emanating from Jupiter's atmosphere.",
+    "Proceed with caution — hostile activity has increased."
+  ],
+  "cursor": { "name": "Jupiter" },
+  "playerStart": {
+    "position": [6000, 500, -9000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "AlienScout",
+      "model": "scout.glb",
+      "score": 400,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 200,
+      "speed": 100,
+      "turnRate": 3.5,
+      "hidden": true
+    },
+    {
+      "name": "StationAlpha",
+      "model": "station.glb",
+      "score": 0,
+      "strategy": "DoNothing",
+      "friendly": true,
+      "maxShields": 800
+    }
+  ],
+  "events": [
+    {
+      "name": "ScanStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Deep scan initiated. Unknown contacts detected."
+    },
+    {
+      "name": "ScoutRevealed",
+      "trigger": "Approach",
+      "triggerValue": 1000,
+      "action": "Unhide",
+      "actionValue": "AlienScout"
+    }
+  ],
+  "verbose": true
+}

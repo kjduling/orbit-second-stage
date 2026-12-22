@@ -1,0 +1,82 @@
+{
+  "name": "Second Stage: The Journey Continues",
+  "briefing": [
+    "Second Stage: The Journey Continues",
+    "",
+    "Congratulations on completing the Original campaign! You've proven yourself",
+    "as a capable pilot. Now, a new chapter begins...",
+    "",
+    "This is Second Stage — expanded missions, harder challenges, and deeper",
+    "stories waiting to unfold across the solar system.",
+    "",
+    "Your first assignment: reach Mars and establish a forward operating base."
+  ],
+  "cursor": {
+    "name": "Mars"
+  },
+  "playerStart": {
+    "position": [-10000, 0, 5000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "ForwardBase",
+      "model": "station.glb",
+      "score": 0,
+      "strategy": "DoNothing",
+      "friendly": true,
+      "hidden": true,
+      "maxShields": 1000
+    },
+    {
+      "name": "PatrolShip1",
+      "model": "corvette.glb",
+      "score": 300,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 150,
+      "speed": 90,
+      "turnRate": 3.0,
+      "weaponIndex": 1
+    },
+    {
+      "name": "PatrolShip2",
+      "model": "corvette.glb",
+      "score": 300,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 150,
+      "speed": 85,
+      "turnRate": 2.8,
+      "weaponIndex": 1
+    }
+  ],
+  "waypoints": [
+    [-5000, 0, 2500],
+    [0, 0, 0]
+  ],
+  "events": [
+    {
+      "name": "MissionBriefing",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Second Stage initiated. Navigate to Mars coordinates."
+    },
+    {
+      "name": "BaseReached",
+      "trigger": "Approach",
+      "triggerValue": 500,
+      "action": "Unhide",
+      "actionValue": "ForwardBase"
+    },
+    {
+      "name": "BaseUnlocked",
+      "trigger": "Destroy",
+      "triggerValue": "PatrolShip1",
+      "action": "Message",
+      "actionValue": "Forward base is now operational! Mission complete."
+    }
+  ],
+  "verbose": true
+}

@@ -1,0 +1,62 @@
+{
+  "name": "Jupiter Strike",
+  "briefing": [
+    "Jupiter Strike Mission",
+    "",
+    "Destroy the enemy forward operating base near Jupiter.",
+    "Heavy resistance expected — stay alert."
+  ],
+  "cursor": { "name": "Jupiter" },
+  "playerStart": {
+    "position": [10000, -500, -15000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "EnemyBase",
+      "model": "station.glb",
+      "score": 1000,
+      "strategy": "DoNothing",
+      "friendly": false,
+      "maxShields": 2000,
+      "hidden": true
+    },
+    {
+      "name": "Escort1",
+      "model": "corvette.glb",
+      "score": 350,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 180,
+      "speed": 95,
+      "turnRate": 3.2
+    },
+    {
+      "name": "Escort2",
+      "model": "corvette.glb",
+      "score": 350,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 180,
+      "speed": 90,
+      "turnRate": 3.0
+    }
+  ],
+  "events": [
+    {
+      "name": "StrikeStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Strike mission launched. Destroy the enemy base."
+    },
+    {
+      "name": "BaseRevealed",
+      "trigger": "Approach",
+      "triggerValue": 2000,
+      "action": "Unhide",
+      "actionValue": "EnemyBase"
+    }
+  ],
+  "verbose": true
+}

@@ -1,0 +1,71 @@
+{
+  "name": "Titan Stronghold",
+  "briefing": [
+    "Titan Stronghold",
+    "",
+    "Assault the main enemy stronghold on Titan.",
+    "This is a critical objective — expect heavy resistance."
+  ],
+  "cursor": { "name": "Titan" },
+  "playerStart": {
+    "position": [-28000, 1500, 32000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "Stronghold",
+      "model": "station.glb",
+      "score": 5000,
+      "strategy": "DoNothing",
+      "friendly": false,
+      "maxShields": 10000,
+      "hidden": true
+    },
+    {
+      "name": "EliteGuard1",
+      "model": "corvette.glb",
+      "score": 600,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 400,
+      "speed": 110,
+      "turnRate": 4.2,
+      "weaponIndex": 2
+    },
+    {
+      "name": "EliteGuard2",
+      "model": "corvette.glb",
+      "score": 600,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 400,
+      "speed": 105,
+      "turnRate": 4.0,
+      "weaponIndex": 2
+    }
+  ],
+  "events": [
+    {
+      "name": "StrongholdStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Assaulting Titan stronghold. Destroy the main base."
+    },
+    {
+      "name": "StrongholdRevealed",
+      "trigger": "Approach",
+      "triggerValue": 5000,
+      "action": "Unhide",
+      "actionValue": "Stronghold"
+    },
+    {
+      "name": "TitanSecured",
+      "trigger": "Destroy",
+      "triggerValue": "Stronghold",
+      "action": "Message",
+      "actionValue": "Titan stronghold destroyed! Proceed to Mars."
+    }
+  ],
+  "verbose": true
+}

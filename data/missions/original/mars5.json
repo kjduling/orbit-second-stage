@@ -1,0 +1,71 @@
+{
+  "name": "Mars Final Offensive",
+  "briefing": [
+    "Mars Final Offensive",
+    "",
+    "The final battle for Mars.",
+    "Destroy the enemy's Martian command center and end their occupation."
+  ],
+  "cursor": { "name": "Mars" },
+  "playerStart": {
+    "position": [-35000, 1500, 40000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "CommandCenter",
+      "model": "station.glb",
+      "score": 5000,
+      "strategy": "DoNothing",
+      "friendly": false,
+      "maxShields": 12000,
+      "hidden": true
+    },
+    {
+      "name": "EliteEscort1",
+      "model": "capital.glb",
+      "score": 1500,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 3000,
+      "speed": 75,
+      "turnRate": 1.8,
+      "weaponIndex": 3
+    },
+    {
+      "name": "EliteEscort2",
+      "model": "capital.glb",
+      "score": 1500,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 3000,
+      "speed": 70,
+      "turnRate": 1.6,
+      "weaponIndex": 3
+    }
+  ],
+  "events": [
+    {
+      "name": "FinalOffensive",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Final offensive on Mars. Destroy the command center!"
+    },
+    {
+      "name": "CommandRevealed",
+      "trigger": "Approach",
+      "triggerValue": 6000,
+      "action": "Unhide",
+      "actionValue": "CommandCenter"
+    },
+    {
+      "name": "MarsLiberated",
+      "trigger": "Destroy",
+      "triggerValue": "CommandCenter",
+      "action": "Message",
+      "actionValue": "Mars liberated! The enemy's occupation is over."
+    }
+  ],
+  "verbose": true
+}

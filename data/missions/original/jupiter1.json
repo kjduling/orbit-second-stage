@@ -1,0 +1,68 @@
+{
+  "name": "Jupiter Approach",
+  "briefing": [
+    "Mission: Jupiter Approach",
+    "",
+    "Your target is the gas giant Jupiter. Navigate through the asteroid field",
+    "and destroy any hostile ships encountered along the way.",
+    "",
+    "Good luck, pilot."
+  ],
+  "cursor": {
+    "name": "Jupiter"
+  },
+  "playerStart": {
+    "position": [5000, 0, -10000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "HostileFighter1",
+      "model": "fighter.glb",
+      "score": 200,
+      "strategy": "Hunt1",
+      "friendly": false,
+      "maxShields": 100,
+      "speed": 80,
+      "turnRate": 2.5,
+      "weaponIndex": 0
+    },
+    {
+      "name": "HostileFighter2",
+      "model": "fighter.glb",
+      "score": 200,
+      "strategy": "Hunt2",
+      "friendly": false,
+      "maxShields": 100,
+      "speed": 75,
+      "turnRate": 2.3,
+      "weaponIndex": 0
+    },
+    {
+      "name": "FriendlyCruiser",
+      "model": "cruiser.glb",
+      "score": 0,
+      "strategy": "Sit2",
+      "friendly": true,
+      "maxShields": 500,
+      "speed": 0
+    }
+  ],
+  "events": [
+    {
+      "name": "MissionStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Approach Jupiter through the asteroid field. Hostiles detected!"
+    },
+    {
+      "name": "AllHostilesDestroyed",
+      "trigger": "Score",
+      "triggerValue": 400,
+      "action": "Message",
+      "actionValue": "Excellent work! Jupiter is secure. Return to base."
+    }
+  ],
+  "verbose": true
+}

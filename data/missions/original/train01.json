@@ -1,0 +1,61 @@
+{
+  "name": "Training Mission 01",
+  "briefing": [
+    "Welcome to Orbit: Second Stage!",
+    "",
+    "This is your first flight lesson. Use the arrow keys or WASD to maneuver,",
+    "and press Space to fire your weapons.",
+    "",
+    "Fly through the waypoint markers to complete the training course."
+  ],
+  "cursor": {
+    "name": "Earth"
+  },
+  "playerStart": {
+    "position": [0, 0, -500],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "TrainingTarget1",
+      "model": "light1.glb",
+      "score": 100,
+      "strategy": "DoNothing",
+      "friendly": true,
+      "maxShields": 50,
+      "speed": 0
+    },
+    {
+      "name": "TrainingTarget2",
+      "model": "light2.glb",
+      "score": 150,
+      "strategy": "Sit1",
+      "friendly": false,
+      "hidden": true,
+      "maxShields": 75,
+      "speed": 10
+    }
+  ],
+  "waypoints": [
+    [1000, 0, 0],
+    [2000, 500, 0],
+    [3000, 0, 500]
+  ],
+  "events": [
+    {
+      "name": "StartTraining",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Training course started! Follow the waypoints."
+    },
+    {
+      "name": "Target1Destroyed",
+      "trigger": "Destroy",
+      "triggerValue": "TrainingTarget1",
+      "action": "Unhide",
+      "actionValue": "TrainingTarget2"
+    }
+  ],
+  "verbose": false
+}

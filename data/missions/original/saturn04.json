@@ -1,0 +1,54 @@
+{
+  "name": "Saturn System Clear",
+  "briefing": [
+    "Saturn System Clear",
+    "",
+    "Final sweep of the Saturn system.",
+    "Eliminate remaining hostiles and secure the sector for allied operations."
+  ],
+  "cursor": { "name": "Saturn" },
+  "playerStart": {
+    "position": [-20000, 0, 25000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "EnemyFlagship",
+      "model": "capital.glb",
+      "score": 3000,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 8000,
+      "speed": 70,
+      "turnRate": 1.2,
+      "weaponIndex": 3
+    },
+    {
+      "name": "EscortWing",
+      "model": "corvette.glb",
+      "score": 400,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 250,
+      "speed": 105,
+      "turnRate": 3.8
+    }
+  ],
+  "events": [
+    {
+      "name": "ClearStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Final sweep of Saturn system. Destroy the flagship."
+    },
+    {
+      "name": "SystemCleared",
+      "trigger": "Destroy",
+      "triggerValue": "EnemyFlagship",
+      "action": "Message",
+      "actionValue": "Saturn system secured! Proceed to Titan."
+    }
+  ],
+  "verbose": true
+}

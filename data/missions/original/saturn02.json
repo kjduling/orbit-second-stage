@@ -1,0 +1,51 @@
+{
+  "name": "Saturn Ring Runner",
+  "briefing": [
+    "Saturn Ring Runner",
+    "",
+    "Navigate the dense asteroid fields of Saturn's rings.",
+    "Destroy any hostiles that impede your progress."
+  ],
+  "cursor": { "name": "Saturn" },
+  "playerStart": {
+    "position": [-12000, 200, 18000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "AsteroidMiner",
+      "model": "miner.glb",
+      "score": 300,
+      "strategy": "Sit1",
+      "friendly": false,
+      "maxShields": 150,
+      "speed": 40,
+      "turnRate": 1.8
+    },
+    {
+      "name": "HostilePatrol",
+      "model": "fighter.glb",
+      "score": 350,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 180,
+      "speed": 100,
+      "turnRate": 3.5
+    }
+  ],
+  "waypoints": [
+    [-10000, 100, 16000],
+    [-8000, 0, 14000],
+    [-6000, -100, 12000]
+  ],
+  "events": [
+    {
+      "name": "RingStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Entering Saturn's rings. Navigate carefully."
+    }
+  ],
+  "verbose": false
+}

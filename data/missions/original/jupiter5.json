@@ -1,0 +1,64 @@
+{
+  "name": "Jupiter Final Stand",
+  "briefing": [
+    "Jupiter Final Stand",
+    "",
+    "This is it — the final push in the Jupiter system.",
+    "Clear out remaining hostiles and secure the sector."
+  ],
+  "cursor": { "name": "Jupiter" },
+  "playerStart": {
+    "position": [12000, 0, -18000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "CapitalShip",
+      "model": "capital.glb",
+      "score": 2000,
+      "strategy": "Hunt4",
+      "friendly": false,
+      "maxShields": 5000,
+      "speed": 60,
+      "turnRate": 1.5,
+      "weaponIndex": 2
+    },
+    {
+      "name": "FighterWing1",
+      "model": "fighter.glb",
+      "score": 300,
+      "strategy": "Hunt2",
+      "friendly": false,
+      "maxShields": 150,
+      "speed": 90,
+      "turnRate": 3.0
+    },
+    {
+      "name": "FighterWing2",
+      "model": "fighter.glb",
+      "score": 300,
+      "strategy": "Hunt3",
+      "friendly": false,
+      "maxShields": 150,
+      "speed": 85,
+      "turnRate": 2.8
+    }
+  ],
+  "events": [
+    {
+      "name": "FinalStand",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Final stand in the Jupiter system. Destroy the capital ship."
+    },
+    {
+      "name": "Victory",
+      "trigger": "Destroy",
+      "triggerValue": "CapitalShip",
+      "action": "Message",
+      "actionValue": "Jupiter system secured! Proceed to Saturn."
+    }
+  ],
+  "verbose": true
+}

@@ -1,0 +1,61 @@
+{
+  "name": "Titan Landing",
+  "briefing": [
+    "Titan Landing",
+    "",
+    "Establish a beachhead on Titan's surface.",
+    "Enemy defenses are concentrated around the landing zones."
+  ],
+  "cursor": { "name": "Titan" },
+  "playerStart": {
+    "position": [-25000, 1000, 30000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "LandingDefense1",
+      "model": "turret.glb",
+      "score": 250,
+      "strategy": "Sit1",
+      "friendly": false,
+      "maxShields": 400,
+      "speed": 0
+    },
+    {
+      "name": "LandingDefense2",
+      "model": "turret.glb",
+      "score": 250,
+      "strategy": "Sit2",
+      "friendly": false,
+      "maxShields": 400,
+      "speed": 0
+    },
+    {
+      "name": "TransportConvoy",
+      "model": "transport.glb",
+      "score": 500,
+      "strategy": "Sit3",
+      "friendly": false,
+      "maxShields": 300,
+      "speed": 50,
+      "hidden": true
+    }
+  ],
+  "events": [
+    {
+      "name": "LandingStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Titan landing sequence initiated. Clear the defense turrets."
+    },
+    {
+      "name": "ConvoyRevealed",
+      "trigger": "Destroy",
+      "triggerValue": "LandingDefense1",
+      "action": "Unhide",
+      "actionValue": "TransportConvoy"
+    }
+  ],
+  "verbose": true
+}

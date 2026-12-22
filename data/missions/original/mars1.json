@@ -1,0 +1,52 @@
+{
+  "name": "Mars Orbital Insertion",
+  "briefing": [
+    "Mars Orbital Insertion",
+    "",
+    "Enter Mars orbit and establish a forward operating position.",
+    "Enemy orbital defenses must be neutralized."
+  ],
+  "cursor": { "name": "Mars" },
+  "playerStart": {
+    "position": [-30000, 2000, 35000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "OrbitalStation",
+      "model": "station.glb",
+      "score": 1000,
+      "strategy": "Sit1",
+      "friendly": false,
+      "maxShields": 2500,
+      "hidden": true
+    },
+    {
+      "name": "PatrolWing",
+      "model": "fighter.glb",
+      "score": 350,
+      "strategy": "Hunt2",
+      "friendly": false,
+      "maxShields": 180,
+      "speed": 100,
+      "turnRate": 3.5
+    }
+  ],
+  "events": [
+    {
+      "name": "OrbitalStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Mars orbital insertion. Neutralize the orbital station."
+    },
+    {
+      "name": "StationRevealed",
+      "trigger": "Approach",
+      "triggerValue": 3000,
+      "action": "Unhide",
+      "actionValue": "OrbitalStation"
+    }
+  ],
+  "verbose": true
+}

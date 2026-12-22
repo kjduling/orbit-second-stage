@@ -1,0 +1,60 @@
+{
+  "name": "Mars Surface Assault",
+  "briefing": [
+    "Mars Surface Assault",
+    "",
+    "Descend to the Martian surface and destroy enemy ground installations.",
+    "Air support will be limited — you're on your own."
+  ],
+  "cursor": { "name": "Mars" },
+  "playerStart": {
+    "position": [-28000, 500, 33000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [
+    {
+      "name": "GroundBattery1",
+      "model": "turret.glb",
+      "score": 300,
+      "strategy": "Sit2",
+      "friendly": false,
+      "maxShields": 500,
+      "speed": 0
+    },
+    {
+      "name": "GroundBattery2",
+      "model": "turret.glb",
+      "score": 300,
+      "strategy": "Sit3",
+      "friendly": false,
+      "maxShields": 500,
+      "speed": 0
+    },
+    {
+      "name": "SupplyDepot",
+      "model": "station.glb",
+      "score": 800,
+      "strategy": "DoNothing",
+      "friendly": false,
+      "maxShields": 1500,
+      "hidden": true
+    }
+  ],
+  "events": [
+    {
+      "name": "SurfaceStart",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Surface assault beginning. Destroy ground batteries."
+    },
+    {
+      "name": "DepotRevealed",
+      "trigger": "Destroy",
+      "triggerValue": "GroundBattery1",
+      "action": "Unhide",
+      "actionValue": "SupplyDepot"
+    }
+  ],
+  "verbose": true
+}

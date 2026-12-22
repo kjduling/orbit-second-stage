@@ -1,0 +1,31 @@
+{
+  "name": "Victory",
+  "briefing": [
+    "Mission Complete: Victory",
+    "",
+    "Congratulations, pilot! You have successfully completed the Original campaign.",
+    "",
+    "From the training grounds near Earth to the final battle over Mars,",
+    "you have proven yourself as one of the finest pilots in the fleet.",
+    "",
+    "The solar system is secure... for now.",
+    "",
+    "But the story isn't over. Second Stage awaits."
+  ],
+  "cursor": { "name": "Earth" },
+  "playerStart": {
+    "position": [0, 0, -1000],
+    "model": "player.glb",
+    "name": "Player"
+  },
+  "targets": [],
+  "events": [
+    {
+      "name": "VictoryMessage",
+      "trigger": "True",
+      "action": "Message",
+      "actionValue": "Campaign complete! Welcome home, hero."
+    }
+  ],
+  "verbose": false
+}
