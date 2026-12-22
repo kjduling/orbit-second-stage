@@ -25,11 +25,16 @@ starfield. Multiplayer arrives in a later delivery phase via **Steam networking*
 standalone-Quest polish are distant future goals. See
 [Deliverables & Platforms](#deliverables--platforms).
 
-**Context:** the original source is at `~/Dev/orbit`. Assets exist there: 43 PPM textures,
-27 models (`.tri`/`.ac` + a GLB set), 3 WAV sounds, 40+ mission files, and a dependency-
-free Node model converter (`model-converter/convert.mjs`) that already emits Babylon-ready
-GLB. The new project lives in this repo (`/Users/kevin/Dev/BabylonJS/oss`) and starts from
-nothing but the spec.
+**Context:** the original source is at `~/Dev/orbit` (reference only). This repo already
+contains the converted, modernized asset base: **GLB models** under `public/models/`
+(`ph_`-prefixed placeholders pending final art, plus real moon GLBs), **2k
+Solar-System-Scope textures** under `public/textures/` (replacing the original PPM maps),
+**missions already converted to JSON** under `data/missions/` (`original/` converted from
+the old `.msn` files + `second-stage/` for new missions, governed by
+`mission.schema.json`), a **Tycho-2 star catalog (CSV, ~71k stars)** at
+`data/starfield/stars.csv`, a JSDoc'd `src/util/Logger.ts` with tests, Husky hooks, and
+CI/deploy workflows. Remaining groundwork: app scaffolding (`package.json`, tsconfig,
+vite config, entry) and a few asset gaps (sounds, ring textures).
 
 **Approach:** vanilla TypeScript (no React/framework) + Vite + `@babylonjs/core`. The
 game logic is a deterministic-ish simulation layer (pure TS classes, no Babylon types in
@@ -45,8 +50,10 @@ rebuild each frame is unnecessary; bind values and let the GUI refresh).
 
 Full details in [`docs/coding_standards.md`](docs/coding_standards.md). Summary:
 
-1. **One file per class, one file per interface** (extended: one exported enum/type per
-   file). File named exactly after the type. Function-only utility modules still get
+1. **One file per class, one file per interface** (file named exactly after the type).
+   **Enums are co-located** with their owning/primary-consumer module (the
+   `src/util/Logger.ts` precedent — `LogLevel`/`LogTimestampFormat` live beside
+   `Logger`). No catch-all `Enums.ts`. Function-only utility modules still get
    PascalCase names.
 2. **Every file is JSDoc'd** — file-level block with spec-section reference; every
    exported symbol documented; preserved original bugs tagged `@quirk §25.n`.
@@ -57,6 +64,14 @@ Full details in [`docs/coding_standards.md`](docs/coding_standards.md). Summary:
 5. **PascalCase source filenames**; test files PascalCase + `.test.ts` suffix
    (`PlayerShip.ts` → `tests/sim/PlayerShip.test.ts`). All source paths in this plan
    follow that rule.
+6. **No custom formats** — data is JSON/CSV, models GLB-only; the original's `.msn`/
+   `.tri`/PPM formats are semantics-only documentation.
+7. **`ph_` prefix** marks placeholder assets, swappable by convention.
+8. **Methods log via `src/util/Logger.ts`** (never raw `console.*`): `error` for
+   failures, `warn` for recoverable anomalies, `debug` peppered with branch/flag/state
+   info, `trace` for method entry/exit. "Did we reach this code? Is the flag on?" is
+   answerable from logs alone; console output is controlled purely by log-level flags.
+   Logging is written with the code, not retrofitted during debugging.
 
 ---
 
@@ -169,8 +184,10 @@ specifics are isolated behind interfaces so `src/sim` never changes between them
 
 ## Types
 
-One file per type under `src/core/types/` (per ground rule 1 — e.g., `Vec3.ts`,
-`WeaponDef.ts`, `FlightModel.ts`). Exact values sourced from
+Interfaces are one-per-file under `src/core/types/` (e.g., `Vec3.ts`, `WeaponDef.ts`);
+**enums are co-located with their owning module** (ground rule 1 — the sketch below
+groups them for readability, but on disk e.g. `FlightModel` lives in `PlayerShip.ts`,
+`GameState` in `Game.ts`, `LockType` in `LockSystem.ts`). Exact values sourced from
 `docs/game_specification.md`.
 
 ```ts
@@ -208,31 +225,27 @@ export interface TargetStats {        // mission `object` block, §20.3
 export type StrategyName = 'donothing' | 'sit1' | 'sit2' | 'sit3' | 'sit4'
   | 'hunt1' | 'hunt2' | 'hunt3' | 'hunt4';                        // §6.2
 
-// --- Mission AST (§20) ---
-export interface CursorCmd { tokens: (number | { ref: string })[] }   // cyclic xyz
-export interface ObjectCmd extends TargetStats {}
-export interface PlanetCmd { name: string; newname?: string; reposition?: boolean;
-  hidden?: boolean; map?: string; oblicity?: number; radius?: number }
-export interface WeaponCmd { index?: number; name?: string; speed?: number;
-  yield?: number; idle?: number; expire?: number; renderer?: number; color?: number }
-export interface EventTrigger { kind: EventTriggerKind;
-  value?: string | number; value2?: number }                     // §21.1
-export interface EventAction { kind: EventActionKind; value?: string; valueNum?: number }
-export interface EventCmd { name?: string; enabled?: boolean; disabled?: boolean;
-  trigger?: EventTrigger; actions: EventAction[] }
-
+// --- Missions: JSON per data/missions/mission.schema.json (semantics = spec §20–21) ---
+// The legacy .msn token grammar is NOT parsed by the rewrite (rule 6: no custom
+// formats). Runtime types mirror the JSON schema; positions are Y-up (Babylon
+// convention) and converted to sim space at load.
+export interface MissionFile {
+  name: string; briefing: string[];
+  playerStart: { position: [number, number, number]; model: string; name: string };
+  targets: MissionTarget[];
+  waypoints?: [number, number, number][];
+  events?: MissionEvent[];
+  cursor?: MissionCursor;          // reference point for positioning
+  planetMods?: PlanetMod[];
+  includes?: string[];             // resolved before parsing
+  verbose?: boolean;
+}
+// Runtime enums (mirror the schema's event definitions; semantics in spec §21):
 export enum EventTriggerKind { Null, Approach, Depart, True, Score, Destroy,
   Alarm, StopNear, Shields }
 export enum EventActionKind { Message, Hide, Unhide, Destroy, Score, Enable, Disable,
   LoadMission, Stop, Boom, Flash, MoveObject, MovePlayer, MovePlanet, HidePlanet,
   UnhidePlanet, Betray }
-
-export interface MissionAST { blocks: MissionBlock[]; verbose: boolean }
-export type MissionBlock =
-  | { type: 'cursor'; cmd: CursorCmd } | { type: 'player' } | { type: 'waypoint' }
-  | { type: 'object'; cmd: ObjectCmd } | { type: 'briefing'; text: string }
-  | { type: 'event'; cmd: EventCmd } | { type: 'planet'; cmd: PlanetCmd }
-  | { type: 'weapon'; cmd: WeaponCmd } | { type: 'include'; file: string };
 
 /** Minimal wire envelope; concrete packet payloads (position reports, fire, hits —
  *  modeled on the spec §24 message set) are defined in Phase 3. */
@@ -287,21 +300,33 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 - `index.html` — canvas + loading overlay.
 - `.gitignore` — node_modules, dist, generated caches.
 
-### Asset pipeline (one-time, committed output)
+### Existing assets (already converted — inventoried, gaps noted)
 
-- `tools/convert-assets/convert.mjs` — port of `~/Dev/orbit/model-converter/convert.mjs`,
-  extended to also convert the 43 PPM planet/ring textures to PNG and export
-  `stars.h` → `src/data/stars.json`. Input `~/Dev/orbit/{models,maps,src}`, output
-  `public/assets/{models,textures}` + `src/data/`.
-- `public/assets/models/{ships,stations,structures,artifacts}/*.glb` — converted models.
-- `public/assets/textures/*.png` — planet maps (flipped rows already handled at load),
-  ring strips.
-- `public/assets/sounds/{phaser,explosion1,communicator}.wav` — copied.
-- `public/assets/missions/**` — all `.msn` + `.inc` files copied verbatim (format is
-  portable, spec §20).
-- `src/data/stars.json` — 2000 stars `[x, y, z, mag]`.
-- `src/data/PlanetData.ts` — the 34-body table from spec §11.1 as `PlanetDef[]`.
-- `src/data/WeaponData.ts` — the 10-weapon default table from spec §7.1.
+- `public/models/{ships,stations,structures,artifacts,debris}/ph_*.glb` — 27 placeholder
+  models awaiting final art (rule 7: swappable via convention, not hardcoded names).
+- `public/models/moons/*.glb` — real Phobos/Deimos GLBs (asteroid-catalog source,
+  `ATTRIBUTION.md` present — credit must ship with the game).
+- `public/textures/2k_*.jpg` + `lroc_color_2k.jpg` — Solar-System-Scope planet maps
+  (replacing the original 43 PPMs; `ATTRIBUTION.md` present). Gaps vs spec §11.1: no
+  dedicated Io/Europa/Ganymede/Callisto/Mimas/Enceladus/Tethys/Dione/Rhea/Titan/Iapetus/
+  Miranda/Ariel/Umbriel/Titania/Oberon/Triton/Proteus/Pluto/Charon maps — PlanetData
+  needs a texture-mapping table with per-moon fallbacks.
+- `public/textures/2k_saturn_ring_alpha.png` — only ring texture present; Jupiter/Uranus/
+  Neptune ring maps are gaps to fill.
+- `data/missions/mission.schema.json` — draft-07 schema (Y-up coords, GLB models,
+  events, planetMods, includes). `data/missions/original/*.json` — converted legacy
+  missions; `data/missions/second-stage/*.json` — new campaign track.
+- `data/starfield/stars.csv` — Tycho-2 subset (VizieR I/259), ~71k rows of
+  RA/DE/VTmag with `#` comment header. Runtime converts RA/DE→unit vectors; sparse/dense
+  modes become magnitude filters over the full catalog (original had only 2000 stars).
+- **Not yet in repo (remaining asset work):** the three original WAVs
+  (`phaser.wav`, `explosion1.wav`, `communicator.wav` → `public/audio/`).
+
+### New data files (to create)
+
+- `data/solar-system.json` — the 34-body table from spec §11.1 (JSON per rule 6) with
+  texture/model mappings to the files above.
+- `data/weapons.json` — the 10-weapon default table from spec §7.1.
 
 ### Simulation layer (`src/sim/` — zero Babylon imports; unit-testable)
 
@@ -335,12 +360,15 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 
 ### Mission layer (`src/missions/`)
 
-- `src/missions/Tokenizer.ts` — whitespace tokenizer, `/* */` comments, include-file
-  stack (max 16), 10-token history for error messages (spec §20.7).
-- `src/missions/MissionParser.ts` — token stream → `MissionAST` (pure function; throws
-  `MissionParseError` with token context instead of `exit(0)` — documented deviation).
-- `src/missions/MissionLoader.ts` — applies AST to a fresh `World` (resets targets,
-  planets, weapons, waypoints, lock, score per §20.7).
+- `src/missions/MissionFile.ts` — TS interface for the JSON mission shape (mirrors
+  `data/missions/mission.schema.json`; hand-maintained, validated in CI).
+- `src/missions/MissionFileLoader.ts` — fetches mission JSON, resolves `includes`,
+  validates against the schema (`ajv`), converts Y-up→sim coordinates; throws
+  `MissionLoadError` with JSON-pointer context (graceful, never `exit(0)`).
+- `src/missions/MissionLoader.ts` — applies a validated `MissionFile` to a fresh `World`
+  (reset semantics per spec §20.7).
+- *Removed:* Tokenizer/MissionParser — the `.msn` grammar is never parsed (rule 6);
+  spec §20–21 document semantics only.
 
 ### Render layer (`src/render/` — Babylon)
 
@@ -355,8 +383,9 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
   (120 s/turn), obliquity.
 - `src/render/RingView.ts` — annulus ribbon, alpha texture (alpha = blue channel),
   unlit, depth-write off.
-- `src/render/Starfield.ts` — point cloud from `stars.json`, sparse/dense/off modes,
-  infinite-distance (skybox-style, depth off).
+- `src/render/Starfield.ts` — point cloud from `data/starfield/stars.csv` (RA/DE→vector
+  conversion at load), magnitude-filtered sparse/dense modes, infinite-distance
+  (skybox-style, depth off).
 - `src/render/ShipView.ts` — GLB instance per target/player-model, oriented from
   view/up/right via `LookAt` equivalent, flat shading, network-scale note (0.030 radius —
   unused in v1).
@@ -416,8 +445,9 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 - `src/services/AudioService.ts` — Babylon `AudioEngine`/`Sound` implementation of
   `AudioBus`; three single-instance channels (§22).
 - `src/services/ScreenshotService.ts` — `CreateScreenshot` → PNG download (§23.3).
-- `src/services/LogService.ts` — timestamped debug log (console + optional ring buffer;
-  replaces orbit.log).
+- Logging uses the **existing `src/util/Logger.ts`** (level/timestamp/production gating,
+  already tested) instead of a new LogService — it is also the reference example for
+  enum co-location (`LogLevel`, `LogTimestampFormat` live beside `Logger`).
 
 ### Tests (`tests/` — mirrors `src/` paths, PascalCase + `.test.ts`)
 
@@ -451,9 +481,12 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 - `gravityAt(planets, pos): Vec3` — `src/sim/Gravity.ts` — §14.
 - `hitTarget(missiles, targets, models): Target | null` — `src/sim/Collision.ts` — §8.3
   OBB test.
-- `tokenize(stream): Token[]` — `src/missions/Tokenizer.ts` — comments + include stack.
-- `parseMission(tokens): MissionAST` — `src/missions/MissionParser.ts` — §20 grammar.
-- `applyMission(world, ast)` — `src/missions/MissionLoader.ts` — reset + populate (§20.7).
+- `loadMissionFile(url): Promise<MissionFile>` — `src/missions/MissionFileLoader.ts` —
+  fetch + includes + schema validation + Y-up→sim conversion.
+- `applyMission(world, mission)` — `src/missions/MissionLoader.ts` — reset + populate
+  (§20.7 semantics).
+- `raDecToVec(ra, de): Vec3` — `src/render/Starfield.ts` (pure) — Tycho-2 CSV→unit
+  vector.
 - `MissionSystem.update(world)` — `src/sim/EventSystem.ts` — per-frame trigger scan
   (§21.3); `EventSystem.onTargetDestroyed/onMissileHit` for destroy/shields triggers.
 
@@ -463,7 +496,8 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 - `ThinkTarget` + 9 `Think*` → nine `Strategy` classes.
 - `TurnToward`/`MoveToward`/`FindEnemy` → `src/sim/ai/` helpers.
 - `FireMissile`/`MoveMissiles`/`HitTarget`/`MissileHit*` → `MissilePool` + `Collision`.
-- `ReadMission` + token handlers → parser + loader (two-phase; original interleaved).
+- `ReadMission` + token handlers → `MissionFileLoader` + `MissionLoader` (JSON replaces
+  the token grammar; semantics preserved).
 - `EventAction` switch → action classes (one per `EventActionKind`).
 - `Keyboard()` monolith → `KeyboardController` with a keymap table + command events.
 - `Hud()` + all subroutines → HUD layer classes.
@@ -494,14 +528,14 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 | `Event` + 16 `*Action` classes                                                                                  | `src/sim/events/`             | Command pattern for §21.2 actions                                    |
 | `LockSystem`, `WaypointSystem`, `GravitySystem`                                                                 | `src/sim/`                    | subsystems per §14–16                                                |
 | `Strategy` (interface) + 9 impls                                                                                | `src/sim/ai/`                 | §6.2 AI                                                              |
-| `Tokenizer`, `MissionParser`, `MissionLoader`                                                                   | `src/missions/`               | §20                                                                  |
+| `MissionFileLoader`, `MissionLoader`, `MissionFile` (JSON per schema)   | `src/missions/`               | §20–21                                                              |
 | `Game`                                                                                                          | `src/game/Game.ts`            | engine, loop, state machine, pause                                   |
 | `UniverseBuilder`                                                                                               | `src/game/UniverseBuilder.ts` | startup construction order (§2.3)                                    |
 | `SceneFactory`                                                                                                  | `src/render/SceneFactory.ts`  | camera/lights/clip from player state                                 |
 | `PlanetView`, `RingView`, `Starfield`, `ShipView`, `MissileView`, `ExplosionView`, `NamesRenderer`, `JunkField` | `src/render/`                 | visual mirrors of sim state                                          |
 | `HudManager` + HUD component classes                                                                            | `src/hud/`                    | §17–18                                                               |
 | `InputManager` + controllers                                                                                    | `src/input/`                  | §5                                                                   |
-| `PreferencesService`, `SaveService`, `AudioService`, `ScreenshotService`, `LogService`                          | `src/services/`               | §22–23                                                               |
+| `PreferencesService`, `SaveService`, `AudioService`, `ScreenshotService` (Logger already exists in `src/util/`)                          | `src/services/`               | §22–23                                                               |
 
 ### Inheritance / composition notes
 
@@ -516,12 +550,13 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 
 ## Dependencies
 
-- **Runtime:** `@babylonjs/core` (engine, meshes, lights, audio), `@babylonjs/gui`
-  (HUD), `@babylonjs/loaders` (`.glb`). No React/Vue — vanilla TS per project brief.
+- **Runtime:** `@babylonjs/core` (engine, meshes, lights, audio, WebXR), `@babylonjs/gui`
+  (HUD), `@babylonjs/loaders` (`.glb`), `ajv` (mission JSON-schema validation).
+  No React/Vue — vanilla TS per project brief.
 - **Dev:** `vite` (latest), `typescript` ^5.x (strict), `vitest` +
-  `@vitest/coverage-v8` (unit tests, 95% thresholds), `husky` (git hooks).
-- **No other deps in v1.** Asset conversion reuses the existing zero-dependency Node
-  converter logic (ported into `tools/`).
+  `@vitest/coverage-v8` (unit tests, 95% thresholds), `husky` (git hooks — already
+  initialized in repo).
+- **No other deps in v1.** Asset conversion is already done (GLB/JSON/CSV committed).
 - **Phase 2 adds:** `electron`, `electron-builder` (main process, packaging, signing,
   `asarUnpack` for native addons).
 - **Phase 3 adds:** `steamworks.js` (native addon — main process only, lazily loaded,
@@ -535,20 +570,22 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 - **Framework:** vitest (node environment; simulation layer is DOM-free by design).
 - **Golden-parity tests** (compare against constants/formulas transcribed from spec):
   - `tests/core/MathUtils.test.ts` — `rotateAbout` against known angles; normalize/dot/cross.
-  - `aim.test.ts` — head-on, tail-chase, `A==0`, `D<0`, both-roots cases (spec §8.4);
-    validate against hand-computed quadratics.
-  - `flightmodel.test.ts` — Newtonian accel (`DELTAV·0.75·dt`), warp ×100 and
+  - `tests/core/MathUtils.test.ts` also covers `aimSolver`: head-on, tail-chase, `A==0`,
+    `D<0`, both-roots cases (spec §8.4); validate against hand-computed quadratics.
+  - `tests/sim/PlayerShip.test.ts` — Newtonian accel (`DELTAV·0.75·dt`), warp ×100 and
     WARP_COEFF variants, arcade throttle caps (`MAX_THROTTLE`, `MAX_WARP_THROTTLE`).
-  - `weapons.test.ts` — default table values + `range2 = (speed·expire)²`.
-  - `collision.test.ts` — OBB in/out on each axis; friendly-filter rules.
-  - `gravity.test.ts` — G·mass/r², RMIN clamp, 200 u cutoff.
-  - `radar.test.ts` — ahead/behind/left/right blip placement incl. degenerate
+  - `tests/sim/WeaponTable.test.ts` — defaults from `data/weapons.json` +
+    `range2 = (speed·expire)²`.
+  - `tests/sim/Collision.test.ts` — OBB in/out on each axis; friendly-filter rules.
+  - `tests/sim/Gravity.test.ts` — G·mass/r², RMIN clamp, 200 u cutoff.
+  - `tests/hud/Radar.test.ts` — ahead/behind/left/right blip placement incl. degenerate
     on-line-of-sight case.
-  - `mission-parser.test.ts` — parse every shipped `.msn`/`.inc` from `public/assets/missions`
-    without error (fixture test); token edge cases (`\` in briefings, nested includes,
-    comments, relative cursor tokens, `shields` two-token values).
-  - `events.test.ts` — each trigger (approach/stopnear/depart/score/alarm/destroy/shields/
-    true) and a representative sample of actions incl. `betray` flip and
+  - `tests/missions/MissionFileLoader.test.ts` — validate every shipped mission in
+    `data/missions/original/` and `data/missions/second-stage/` against
+    `mission.schema.json` (fixture test); include resolution; Y-up→sim conversion;
+    graceful `MissionLoadError` with JSON-pointer context on invalid input.
+  - `tests/sim/EventSystem.test.ts` — each trigger (approach/stopnear/depart/score/alarm/
+    destroy/shields/true) and a representative sample of actions incl. `betray` flip and
     `loadmission` chain semantics.
 - **Manual validation checklist** (documented in PR description): fly `train01`
   end-to-end and compare against original behavior; verify HUD elements against
@@ -560,11 +597,14 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
 
 ## Implementation Order
 
-1. **Scaffold** — Vite + TS + Babylon project, `index.html`, Game.ts rendering an empty
-   starfield; `npm run dev` works. Add `.gitignore`, vitest coverage config (95%
-   thresholds), and Husky `pre-commit`/`pre-push` hooks.
-2. **Asset pipeline** — port model converter, convert models/PPM→PNG/sounds/stars into
-   `public/assets` + `src/data`; commit outputs.
+1. **Scaffold** — add `package.json`, `tsconfig.json`, `vite.config.ts` (incl. 95%
+   coverage thresholds), `index.html`, and the app entry rendering an empty starfield;
+   `npm run dev` works. *Already present:* `.gitignore`, Husky hooks, CI/deploy
+   workflows, `src/util/Logger.ts` + tests — wire them in rather than recreating.
+2. **Asset gaps** — most assets already exist (GLBs, 2k textures, JSON missions,
+   stars.csv). Remaining: copy the 3 original WAVs to `public/audio/`, source ring
+   textures for Jupiter/Uranus/Neptune, build the texture↔body mapping table (moon
+   fallbacks), create `data/solar-system.json` + `data/weapons.json` from spec §11.1/§7.1.
 3. **Core layer** — `Constants.ts`, `MathUtils.ts`, `src/core/types/*` + math/aim/
    constants tests green; Husky hooks installed and verified (deliberately failing
    typecheck/test blocks commit/push).
@@ -585,8 +625,9 @@ export interface MissileState { pos: Vec3; vel: Vec3; age: number;
    (lock/aim/motion/waypoint), names renderer.
 9. **XRHudPanel** — re-host HUD bindings on the head-locked plane; comfort pass (vignette
    on thrust, no forced camera motion on crash/explosion events).
-10. **Missions** — Tokenizer/Parser/Loader + event system + all shipped missions parse in
-    tests; `object` spawning; briefing display; center-message wrapping with `\`.
+10. **Missions** — `MissionFileLoader` (fetch, includes, ajv schema validation, Y-up→sim)
+    + `MissionLoader` + event system; all shipped JSON missions validate in tests;
+    target spawning; briefing display; center-message wrapping.
 11. **AI** — Strategy interface + 9 classes wired into Target; validate hunt/sit behavior
     with `train`/`jupiter` missions.
 12. **Systems & persistence** — LockSystem, WaypointSystem (+ HUD bits), Preferences

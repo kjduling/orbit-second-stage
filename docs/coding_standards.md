@@ -7,9 +7,15 @@ Non-negotiable conventions for the ORBIT rewrite. These are enforced by tooling
 
 - Each class lives in its own file, named exactly after the class.
 - Each interface lives in its own file, named exactly after the interface.
-- **Extended interpretation (agreed):** standalone enums and type aliases follow the
-  same rule — one exported type per file, PascalCase filename. Shared types live under
-  `src/core/types/` (e.g., `Vec3.ts`, `WeaponDef.ts`, `FlightModel.ts`).
+- **Enums are co-located** (agreed — following the `src/util/Logger.ts` precedent):
+  an enum lives in the same file as the class/module that owns it or primarily consumes
+  it — `LogLevel`/`LogTimestampFormat` in `Logger.ts`, `GameState` in `Game.ts`,
+  `LockType` in `LockSystem.ts`, trigger/action kinds in `EventSystem.ts`, `FlightModel`
+  in `PlayerShip.ts`. No catch-all `Enums.ts` files: if an enum crosses module
+  boundaries, it lives in the file of the module that *owns* the concept, and importers
+  pull it from there.
+- Shared/cross-cutting **interfaces** stay one-per-file under `src/core/types/`
+  (e.g., `Vec3.ts`, `WeaponDef.ts`), named exactly after the interface.
 - Function-only utility modules are exempt from the class rule but still PascalCase
   (e.g., `MathUtils.ts`, `Vector3.ts`).
 - Barrel `index.ts` re-exports are allowed for ergonomics but are not required; prefer
@@ -22,8 +28,7 @@ Non-negotiable conventions for the ORBIT rewrite. These are enforced by tooling
 - Every exported class, interface, enum, type, function, and method carries a JSDoc
   block describing behavior, parameters (`@param`), returns (`@returns`), and any
   preserved original bugs/quirks (tag them `@quirk` with the §25 item number).
-- Non-obvious formulas cite the source C function they were ported from
-  (e.g., `ported from RotateAbout(), util.c`).
+
 
 ## 3. Unit testing with vitest — 95% coverage threshold
 
@@ -61,7 +66,52 @@ Non-negotiable conventions for the ORBIT rewrite. These are enforced by tooling
 - **Test files:** PascalCase with the `.test.ts` suffix (e.g., `PlayerShip.test.ts`,
   `MissionParser.test.ts`). Test files mirror the source path under `tests/`.
 - Non-code assets keep their conventional names (`vite.config.ts`, `package.json`,
-  `.glb`, `.wav`, mission `.msn` files are data, copied verbatim).
+  `.glb`, `.wav`, `.json`, `.csv`).
+
+## 6. No custom formats
+
+- Data is stored as **JSON or CSV**, whichever fits the shape. Missions are JSON
+  (validated by `data/missions/mission.schema.json`); star catalogs are CSV
+  (`data/starfield/stars.csv`); game data tables live under `data/`.
+- 3D models are **GLB only** (`public/models/**/*.glb`). No `.tri`, `.ac`, or other
+  bespoke mesh formats at runtime — conversion to GLB happens offline, once.
+- Textures/images: standard formats (PNG/JPG/WebP). Audio: WAV/OGG/MP3. Never a
+  proprietary container.
+- The original game's formats (`.msn`, `.inc`, `.tri`, PPM) are documented in
+  `docs/game_specification.md` for *semantics* only; they are never parsed by the
+  rewrite.
+
+## 7. Placeholder assets use the `ph_` prefix
+
+- Files prefixed `ph_` (e.g., `public/models/ships/ph_light1.glb`) are placeholders
+  awaiting final art. Code loads them by convention, never by hardcoded filename that
+  would break when the prefix is dropped.
+- Replacing a placeholder means: delete the `ph_` file, update references, and note the
+  swap in the commit/ticket.
+
+## 8. Methods log — always
+
+- **Every method emits logging.** Not optional, not "add it later when it breaks."
+  Logging is written *with* the code, in the same commit.
+- Use the existing `src/util/Logger.ts` (levels + production gating + timestamps).
+  **Never call `console.*` directly** — Logger is the only path to the console.
+- Level discipline:
+  - `error` — exceptional failures that need attention (uncaught exceptions, unrecoverable
+    invalid state, failed asset loads). Always emitted, even in production.
+  - `warn` — recoverable anomalies, deprecations, surprising-but-handled conditions.
+    Always emitted, even in production.
+  - `debug` — peppered liberally through the code: branch decisions, flag states
+    ("gravity is ON/OFF"), state transitions, computed key values, mission/event
+    firings.
+  - `trace` — method entry/exit with key parameters. Use for "did we even reach this
+    method?" questions.
+- The bare question "**did we reach this code, and was the flag on or off?**" must be
+  answerable from logs alone at `debug`/`trace` level, without a debugger.
+- Messages carry context: names, ids, coordinates, counts — not just "called foo".
+- Per-frame/hot-loop code: prefer `trace` for per-frame chatter (filtered by default);
+  log state *changes*, not unchanged values, every frame.
+- Console output is controlled **entirely by configuration** (`Logger.setLogLevel`,
+  `Logger.setProduction`) — never by deleting or commenting out log lines.
 
 ## Enforcement summary
 
@@ -72,3 +122,6 @@ Non-negotiable conventions for the ORBIT rewrite. These are enforced by tooling
 | 3. 95% coverage                 | vitest thresholds + Husky `pre-push`                  |
 | 4. No broken pushes             | Husky `pre-commit` (typecheck) + `pre-push` (tests)   |
 | 5. PascalCase names             | Review (optional future: eslint `filename-case` rule) |
+| 6. No custom formats            | Review; JSON-schema validation in CI                  |
+| 7. `ph_` placeholders swappable | Review; asset-swap checklist                          |
+| 8. Methods log (Logger only)    | Review; PR checklist; `no-console` lint rule later    |

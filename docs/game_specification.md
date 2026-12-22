@@ -72,7 +72,7 @@ Pentium II/450. Frame budget is generous by modern standards — prioritize fide
 
 ### 2.1 Game state machine
 
-```
+```txt
 STATE_INIT (1)      — first DrawScene call builds the universe (CreateUniverse)
 STATE_NORMAL (2)    — normal play
 STATE_DEAD1 (3)     — "dying" timer counting down (dead_timer); input ignored
@@ -120,12 +120,12 @@ FPS is recomputed every 50 frames (`fps = 50 / elapsed`).
 
 ### 3.1 Unit system (critical — every formula depends on these)
 
-| Constant | Value | Meaning |
-|---|---|---|
-| `KM_TO_UNITS1` | `6000.0` | Planet/object *radii*: km ÷ 6000 = world units |
+| Constant       | Value              | Meaning                                                                                                                                                                                                                                                                    |
+| -------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KM_TO_UNITS1` | `6000.0`           | Planet/object *radii*: km ÷ 6000 = world units                                                                                                                                                                                                                             |
 | `KM_TO_UNITS2` | `6000/1e6 = 0.006` | Orbital *distances*: million-km ÷ 0.006… i.e. dist_mkm ÷ 0.006 (distances are entered in millions of km and divided by 0.006 → 1 unit = 0.006 Mm = 6 km of orbit distance). Note: mission-file distances and planet distances use *different* divisors — preserve exactly. |
-| Display | km | HUD multiplies world units × `KM_TO_UNITS1` to show km |
-| Missile speeds | km/s ÷ 6000 | e.g. Laser 4000 kps → 0.6667 u/s |
+| Display        | km                 | HUD multiplies world units × `KM_TO_UNITS1` to show km                                                                                                                                                                                                                     |
+| Missile speeds | km/s ÷ 6000        | e.g. Laser 4000 kps → 0.6667 u/s                                                                                                                                                                                                                                           |
 
 **Positional convention:** all geometry is rendered *relative to the player*
 (`object.pos − player.pos`), i.e. the player is always at the origin of the modelview.
@@ -133,74 +133,73 @@ The starfield is drawn with `w = 0.001` (infinite distance).
 
 ### 3.2 Flight constants
 
-| Constant | Value | Meaning |
-|---|---|---|
-| `THETA` | `1.6` rad/s | Ship rotation rate at full deflection |
-| `DELTAV` | `0.2` u/s² | Velocity change per second at full throttle (thrust accel) |
-| `WARP_COEFF` | `0.2` | Coefficient of current speed added to accel under warp |
-| `MAX_THROTTLE` | `10000/6000 ≈ 1.6667` | Arcade-mode speed limit (kps/6000) |
-| `MAX_WARP_THROTTLE` | `1e6/6000 ≈ 166.67` | Arcade warp speed limit |
-| `fov` | 90° (adjustable 5–180, ±5 per key) | Perspective FOV |
-| `clipnear` / `clipfar` | `0.01` / `100000` | Clipping planes (adjustable ×0.75/×1.25) |
-| Screen | 640×480 default | |
+| Constant               | Value                              | Meaning                                                    |
+| ---------------------- | ---------------------------------- | ---------------------------------------------------------- |
+| `THETA`                | `1.6` rad/s                        | Ship rotation rate at full deflection                      |
+| `DELTAV`               | `0.2` u/s²                         | Velocity change per second at full throttle (thrust accel) |
+| `WARP_COEFF`           | `0.2`                              | Coefficient of current speed added to accel under warp     |
+| `MAX_THROTTLE`         | `10000/6000 ≈ 1.6667`              | Arcade-mode speed limit (kps/6000)                         |
+| `MAX_WARP_THROTTLE`    | `1e6/6000 ≈ 166.67`                | Arcade warp speed limit                                    |
+| `fov`                  | 90° (adjustable 5–180, ±5 per key) | Perspective FOV                                            |
+| `clipnear` / `clipfar` | `0.01` / `100000`                  | Clipping planes (adjustable ×0.75/×1.25)                   |
+| Screen                 | 640×480 default                    |                                                            |
 
 ### 3.3 Gameplay constants
 
-| Constant | Value | Meaning |
-|---|---|---|
-| `NMSLS` | 32 | Simultaneous missiles |
-| `MSL_EXPIRE` | 5.0 s | *(defined but superseded — actual expiry is per-weapon `expire`, §7)* |
-| `MSL_IDLE` | 0.2 s | *(defined; actual is per-weapon `idle`)* |
-| `TARGET_MSL_IDLE` | 2.0 s | *(defined; spare-weapon idle is 2.0)* |
-| `MSL_MIN_AGE` | 0.1 s | *(defined but not enforced in MoveMissiles)* |
-| `MSL_VEL` | 0.5 | *(defined but unused; speed comes from weapon table)* |
-| `NBOOMS` | 32 | Simultaneous explosions |
-| `BOOM_TIME` | 1.0 s | Explosion lifetime |
-| `SHIELD_REGEN` | 5.0 /s | Player shield regeneration rate (default target regen also 5.0) |
-| `NTARGETS` | 32 | Simultaneous targets |
-| `NMODELS` | 32 | Loaded model slots |
-| `NPLANETS` | 34 | Planet slots |
-| `NWAYPOINTS` | 32 | Waypoints per mission |
-| `NEVENTS` | 32 | Simultaneous mission events |
-| `ACTIONS_PER_EVENT` | 64 | Actions per event |
-| `NWEAPONS` | 10 | Weapon slots (4 player + 6 spare) |
-| `NPLAYER_WEAPONS` | 4 | Cycle range for player weapon keys |
-| `NRINGS` | 4 | Planetary rings |
-| `NSTARS` | 2000 | Star database size |
-| `NSAVES` | 10 | Save slots |
-| `CONSLINES` | 10 | Console lines |
-| `CONSAGE` | 3.0 s | Console line lifetime |
-| `CONSHEIGHT` | 10 px | Line height |
-| `MSG_MAXAGE` | 30 s | Center message lifetime |
-| `DEAD_TIME` | 5.0 | *(defined; dead_timer never set from it — dead code, §25)* |
+| Constant            | Value  | Meaning                                                               |
+| ------------------- | ------ | --------------------------------------------------------------------- |
+| `NMSLS`             | 32     | Simultaneous missiles                                                 |
+| `MSL_EXPIRE`        | 5.0 s  | *(defined but superseded — actual expiry is per-weapon `expire`, §7)* |
+| `MSL_IDLE`          | 0.2 s  | *(defined; actual is per-weapon `idle`)*                              |
+| `TARGET_MSL_IDLE`   | 2.0 s  | *(defined; spare-weapon idle is 2.0)*                                 |
+| `MSL_MIN_AGE`       | 0.1 s  | *(defined but not enforced in MoveMissiles)*                          |
+| `MSL_VEL`           | 0.5    | *(defined but unused; speed comes from weapon table)*                 |
+| `NBOOMS`            | 32     | Simultaneous explosions                                               |
+| `BOOM_TIME`         | 1.0 s  | Explosion lifetime                                                    |
+| `SHIELD_REGEN`      | 5.0 /s | Player shield regeneration rate (default target regen also 5.0)       |
+| `NTARGETS`          | 32     | Simultaneous targets                                                  |
+| `NMODELS`           | 32     | Loaded model slots                                                    |
+| `NPLANETS`          | 34     | Planet slots                                                          |
+| `NWAYPOINTS`        | 32     | Waypoints per mission                                                 |
+| `NEVENTS`           | 32     | Simultaneous mission events                                           |
+| `ACTIONS_PER_EVENT` | 64     | Actions per event                                                     |
+| `NWEAPONS`          | 10     | Weapon slots (4 player + 6 spare)                                     |
+| `NPLAYER_WEAPONS`   | 4      | Cycle range for player weapon keys                                    |
+| `NRINGS`            | 4      | Planetary rings                                                       |
+| `NSTARS`            | 2000   | Star database size                                                    |
+| `NSAVES`            | 10     | Save slots                                                            |
+| `CONSLINES`         | 10     | Console lines                                                         |
+| `CONSAGE`           | 3.0 s  | Console line lifetime                                                 |
+| `CONSHEIGHT`        | 10 px  | Line height                                                           |
+| `MSG_MAXAGE`        | 30 s   | Center message lifetime                                               |
+| `DEAD_TIME`         | 5.0    | *(defined; dead_timer never set from it — dead code, §25)*            |
 
 ### 3.4 Distance thresholds (squared world units)
 
-| Constant | km | units (÷6000) | Usage |
-|---|---|---|---|
-| `TARGDIST` | 20 m? (0.02 u) | 0.02 | Missile↔player hit radius (squared compare: 0.0004) |
-| `MINFIREDIST` | 1 | 1/6000 | *(defined, unused)* |
-| `MAXFIREDIST` | 3000 | 0.5 | *(defined, unused)* |
-| `TARG_MAXRANGE` | 50000 | ≈8.3333 | Target draw/AI/radar/lock culling ("max range") |
-| Gravity cutoff | 200 | 200 | Planets beyond 200 u exert no gravity |
-| `RMIN` | 2.0 | 2.0 | Min gravity distance (prevents singularity) |
-| Ring cull | — | `range2 > 200²` | Rings not drawn beyond this |
+| Constant        | km             | units (÷6000)   | Usage                                               |
+| --------------- | -------------- | --------------- | --------------------------------------------------- |
+| `TARGDIST`      | 20 m? (0.02 u) | 0.02            | Missile↔player hit radius (squared compare: 0.0004) |
+| `MINFIREDIST`   | 1              | 1/6000          | *(defined, unused)*                                 |
+| `MAXFIREDIST`   | 3000           | 0.5             | *(defined, unused)*                                 |
+| `TARG_MAXRANGE` | 50000          | ≈8.3333         | Target draw/AI/radar/lock culling ("max range")     |
+| Gravity cutoff  | 200            | 200             | Planets beyond 200 u exert no gravity               |
+| `RMIN`          | 2.0            | 2.0             | Min gravity distance (prevents singularity)         |
+| Ring cull       | —              | `range2 > 200²` | Rings not drawn beyond this                         |
 
 Planet render LOD (based on `range2 = (dist/radius)²`, distance-normalized):
 
-| `range2` | Rendering |
-|---|---|
-| < 5² | High-detail sphere (stacks2=12, slices2=24), textured |
-| < 25² | Mid-detail (6×13), textured |
-| < 200² | Low-detail (3×7), textured |
-| < 5000² | Single point, size 2 px, planet average color |
-| < 50000² | Single point, size 1 px |
-| beyond | Not drawn |
+| `range2` | Rendering                                             |
+| -------- | ----------------------------------------------------- |
+| < 5²     | High-detail sphere (stacks2=12, slices2=24), textured |
+| < 25²    | Mid-detail (6×13), textured                           |
+| < 200²   | Low-detail (3×7), textured                            |
+| < 5000²  | Single point, size 2 px, planet average color         |
+| < 50000² | Single point, size 1 px                               |
+| beyond   | Not drawn                                             |
 
 Planet self-rotation: one full turn per **120 seconds** of `absT`
 (`θ = 360 · fmod(absT,120)/120`), applied around Z, only when `range2 < 200²`.
 Obliquity applied around X (moons also inherit their primary's obliquity).
-
 
 ---
 
@@ -225,14 +224,14 @@ Obliquity applied around X (moons also inherit their primary's obliquity).
 
 Each move flag contributes rotation of `THETA · deltaT · flag` radians:
 
-| Flag | Axis | Sign | Effect |
-|---|---|---|---|
-| `move_left` | `up` | −θ | Yaw left (view rotates) |
-| `move_right` | `up` | +θ | Yaw right |
-| `move_up` | `right` | +θ | Pitch up |
-| `move_down` | `right` | −θ | Pitch down |
-| `move_pitchleft` | `view` | +θ | Roll left (up rotates) |
-| `move_pitchright` | `view` | −θ | Roll right |
+| Flag              | Axis    | Sign | Effect                  |
+| ----------------- | ------- | ---- | ----------------------- |
+| `move_left`       | `up`    | −θ   | Yaw left (view rotates) |
+| `move_right`      | `up`    | +θ   | Yaw right               |
+| `move_up`         | `right` | +θ   | Pitch up                |
+| `move_down`       | `right` | −θ   | Pitch down              |
+| `move_pitchleft`  | `view`  | +θ   | Roll left (up rotates)  |
+| `move_pitchright` | `view`  | −θ   | Roll right              |
 
 After yaw: recompute `right = up × view`. After pitch: recompute `up = view × right`.
 After roll: recompute `right = up × view`. All vectors normalized each step.
@@ -292,74 +291,74 @@ edge keys fire one-shot commands.
 
 **Flight (held):**
 
-| Input | Action |
-|---|---|
-| Arrow Left/Right/Up/Down | Yaw left/right, pitch up/down (deflection 1.0) |
-| `a` | Thrust forward (0.75) |
-| `z` | Thrust backward (0.75) |
-| `A` (Shift+a) | Warp forward |
-| `Z` (Shift+z) | Warp backward |
-| Insert | Roll left (pitchleft) |
-| Delete (key 127) | Roll right (pitchright) |
-| Mouse motion | Analog yaw/pitch (0.1 × pixel delta; invertible via `flipx`/`flipy`) |
-| Mouse drag (button held) | Also fires weapon |
-| Joystick | See §5.3 |
-| `Tab` | Fire weapon (held; also auto-fire on mouse-move and joystick button 1) |
+| Input                    | Action                                                                 |
+| ------------------------ | ---------------------------------------------------------------------- |
+| Arrow Left/Right/Up/Down | Yaw left/right, pitch up/down (deflection 1.0)                         |
+| `a`                      | Thrust forward (0.75)                                                  |
+| `z`                      | Thrust backward (0.75)                                                 |
+| `A` (Shift+a)            | Warp forward                                                           |
+| `Z` (Shift+z)            | Warp backward                                                          |
+| Insert                   | Roll left (pitchleft)                                                  |
+| Delete (key 127)         | Roll right (pitchright)                                                |
+| Mouse motion             | Analog yaw/pitch (0.1 × pixel delta; invertible via `flipx`/`flipy`)   |
+| Mouse drag (button held) | Also fires weapon                                                      |
+| Joystick                 | See §5.3                                                               |
+| `Tab`                    | Fire weapon (held; also auto-fire on mouse-move and joystick button 1) |
 
 **Combat/targeting (edge):**
 
-| Key | Action |
-|---|---|
-| `Space` | Full stop (zero velocity + throttle) if `fullstop` |
-| `w` / `W` | Next/previous player weapon (cycle mod 4) |
-| `1`–`4` | Select weapon 0–3 |
-| `u` | Lock nearest target (of current lock type) |
-| `y` / `Y` | Lock next / previous target |
-| `l` | Cycle lock type: ENEMIES → FRIENDLIES → PLANETS (re-locks nearest) |
-| `v` | Toggle view lock (auto-aim orientation) |
-| `[` / `]` | Previous / next waypoint |
-| `b` | Re-display mission briefing |
+| Key       | Action                                                             |
+| --------- | ------------------------------------------------------------------ |
+| `Space`   | Full stop (zero velocity + throttle) if `fullstop`                 |
+| `w` / `W` | Next/previous player weapon (cycle mod 4)                          |
+| `1`–`4`   | Select weapon 0–3                                                  |
+| `u`       | Lock nearest target (of current lock type)                         |
+| `y` / `Y` | Lock next / previous target                                        |
+| `l`       | Cycle lock type: ENEMIES → FRIENDLIES → PLANETS (re-locks nearest) |
+| `v`       | Toggle view lock (auto-aim orientation)                            |
+| `[` / `]` | Previous / next waypoint                                           |
+| `b`       | Re-display mission briefing                                        |
 
 **Display/toggles (edge):**
 
-| Key | Action |
-|---|---|
-| `h` | Toggle HUD |
-| `s` | Cycle starfield: sparse → dense → off |
-| `n` | Toggle object/planet names |
-| `x` | Toggle planet textures |
-| `r` | Toggle rings |
-| `o` | Toggle orbit lines |
-| `O` | Toggle planetary orbital motion |
-| `j` | Toggle space junk (motion-cue particles) |
-| `F` | Toggle FPS/bandwidth readout |
-| `M` | Toggle mouse flight control |
-| `>` / `<` | FOV +5 / −5 (5..180) |
-| `{` / `}` | Near clip ×0.75 / ×1.25 |
-| `(` / `)` | Far clip ×0.75 / ×1.25 |
-| `m` | Toggle center message visibility |
-| `c` | Clear console lines |
+| Key       | Action                                   |
+| --------- | ---------------------------------------- |
+| `h`       | Toggle HUD                               |
+| `s`       | Cycle starfield: sparse → dense → off    |
+| `n`       | Toggle object/planet names               |
+| `x`       | Toggle planet textures                   |
+| `r`       | Toggle rings                             |
+| `o`       | Toggle orbit lines                       |
+| `O`       | Toggle planetary orbital motion          |
+| `j`       | Toggle space junk (motion-cue particles) |
+| `F`       | Toggle FPS/bandwidth readout             |
+| `M`       | Toggle mouse flight control              |
+| `>` / `<` | FOV +5 / −5 (5..180)                     |
+| `{` / `}` | Near clip ×0.75 / ×1.25                  |
+| `(` / `)` | Far clip ×0.75 / ×1.25                   |
+| `m`       | Toggle center message visibility         |
+| `c`       | Clear console lines                      |
 
 **Game/system (edge):**
 
-| Key | Action |
-|---|---|
-| `g` | Toggle gravity (single-player only) |
-| `e` | Toggle sound |
-| `i` | Toggle invulnerability (single-player only) |
-| `f` | Toggle flight model |
-| `p` | Pause ("Paused" message); Ctrl-P pause silently |
-| `k` / `K` | Time compression ×2 / ÷2 |
-| `T` | Toggle joystick throttle |
-| `P` (Shift) | Screenshot |
-| `t` | Chat: "Say: " prompt (network) |
-| `L` | Load game menu (single-player) |
-| Ctrl-L | Load mission: prompt |
-| Ctrl-N | Set player name prompt (spaces → underscores) |
-| Ctrl-D | Drop client (server only) |
-| `S` | Become server / shut down server |
-| `C` | Connect to server / shut down client |
-| `U` or F1 | Show clients list |
+| Key         | Action                                                  |
+| ----------- | ------------------------------------------------------- |
+| `g`         | Toggle gravity (single-player only)                     |
+| `e`         | Toggle sound                                            |
+| `i`         | Toggle invulnerability (single-player only)             |
+| `f`         | Toggle flight model                                     |
+| `p`         | Pause ("Paused" message); Ctrl-P pause silently         |
+| `k` / `K`   | Time compression ×2 / ÷2                                |
+| `T`         | Toggle joystick throttle                                |
+| `P` (Shift) | Screenshot                                              |
+| `t`         | Chat: "Say: " prompt (network)                          |
+| `L`         | Load game menu (single-player)                          |
+| Ctrl-L      | Load mission: prompt                                    |
+| Ctrl-N      | Set player name prompt (spaces → underscores)           |
+| Ctrl-D      | Drop client (server only)                               |
+| `S`         | Become server / shut down server                        |
+| `C`         | Connect to server / shut down client                    |
+| `U` or F1   | Show clients list                                       |
 | `Esc` / `q` | Quit **with** saving prefs; `Q` quit **without** saving |
 
 While text-entry is active (`t`, `Ctrl-N`, `Ctrl-L`, etc.): Backspace edits, Esc cancels,
@@ -408,6 +407,7 @@ Distance gates (squared world units): `CUTOFFA` = 20000 km → ignore beyond (ze
 `CUTOFFB` = 2000 km → pursue beyond this; `CUTOFFC` = 500 km → hold/brake inside this.
 
 Common turn routine (`TurnToward(pos)` / `MoveToward(pos)`):
+
 - Compute `v = pos − target.pos`, `r² = |v|²`. If `r² > CUTOFFA²`: zero velocity, stop.
 - `alpha = v̂·right`, `beta = v̂·up`, `theta = v̂·view` (all dot products; **`theta` is a
   cosine, not an angle**).
@@ -417,17 +417,17 @@ Common turn routine (`TurnToward(pos)` / `MoveToward(pos)`):
   `msl_idle > weapon.idle` (targets use `TARGET_MSL_IDLE`-era pacing via weapon table;
   default Spare idle 2.0 s).
 
-| Strategy | Behavior |
-|---|---|
-| `donothing` (0) | No AI. Stationary drift only. |
-| `sit1` | Don't move; turn toward player; fire (naive aim). |
-| `sit2` | Don't move; **predictive aim** at player (lead solver, §8.4); fire. |
-| `sit3` | Don't move; turn toward **nearest enemy** (any faction opposite; may be another NPC); fire (naive). |
-| `sit4` | Like sit3 but predictive aim. |
-| `hunt1` | Move toward player (`MoveToward`): thrust at `maxvel` when `r² > CUTOFFB²` and facing forward (else reverse); brake inside `CUTOFFC²`; fire when aligned. |
-| `hunt2` | Like hunt1 with predictive aim (falls back to hunt1 if no solution). |
-| `hunt3` | hunt1 toward nearest enemy, naive aim. |
-| `hunt4` | hunt3 with predictive aim (falls back to hunt3). |
+| Strategy        | Behavior                                                                                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `donothing` (0) | No AI. Stationary drift only.                                                                                                                             |
+| `sit1`          | Don't move; turn toward player; fire (naive aim).                                                                                                         |
+| `sit2`          | Don't move; **predictive aim** at player (lead solver, §8.4); fire.                                                                                       |
+| `sit3`          | Don't move; turn toward **nearest enemy** (any faction opposite; may be another NPC); fire (naive).                                                       |
+| `sit4`          | Like sit3 but predictive aim.                                                                                                                             |
+| `hunt1`         | Move toward player (`MoveToward`): thrust at `maxvel` when `r² > CUTOFFB²` and facing forward (else reverse); brake inside `CUTOFFC²`; fire when aligned. |
+| `hunt2`         | Like hunt1 with predictive aim (falls back to hunt1 if no solution).                                                                                      |
+| `hunt3`         | hunt1 toward nearest enemy, naive aim.                                                                                                                    |
+| `hunt4`         | hunt3 with predictive aim (falls back to hunt3).                                                                                                          |
 
 **Nearest-enemy selection** (`FindEnemy`): closest target of the opposite `friendly`
 value (or the player if this target is hostile). Friendly targets ignore the player.
@@ -447,13 +447,13 @@ value (or the player if this target is hostile). Friendly targets ignore the pla
 
 ### 7.1 Weapon table (built-in defaults, 10 slots)
 
-| # | Name | Speed (kps → u/s) | Yield | Idle (s) | Expire (s) | Renderer | Color |
-|---|---|---|---|---|---|---|---|
-| 0 | Laser | 4000 → 0.6667 | 20 | 0.2 | 1.0 | 1 | yellow (1,1,0) |
-| 1 | PhotonRay | 5000 → 0.8333 | 30 | 0.3 | 0.75 | 2 | blue (0,0,1) |
-| 2 | IonGun | 4000 → 0.6667 | 30 | 0.5 | 1.5 | 3 | green (0,1,0) |
-| 3 | Disruptor | 3000 → 0.5 | 60 | 1.0 | 1.5 | 4 | yellow (1,1,0) |
-| 4–9 | Spare | 6000 → 1.0 | 15 | 2.0 | 1.0 | 0 | red (1,0,0) |
+| #   | Name      | Speed (kps → u/s) | Yield | Idle (s) | Expire (s) | Renderer | Color          |
+| --- | --------- | ----------------- | ----- | -------- | ---------- | -------- | -------------- |
+| 0   | Laser     | 4000 → 0.6667     | 20    | 0.2      | 1.0        | 1        | yellow (1,1,0) |
+| 1   | PhotonRay | 5000 → 0.8333     | 30    | 0.3      | 0.75       | 2        | blue (0,0,1)   |
+| 2   | IonGun    | 4000 → 0.6667     | 30    | 0.5      | 1.5        | 3        | green (0,1,0)  |
+| 3   | Disruptor | 3000 → 0.5        | 60    | 1.0      | 1.5        | 4        | yellow (1,1,0) |
+| 4–9 | Spare     | 6000 → 1.0        | 15    | 2.0      | 1.0        | 0        | red (1,0,0)    |
 
 - Range: `range2 = (speed · expire)²` (computed for all weapons; e.g. Laser ≈ 0.667 km/… → range² in unit space).
 - Missions may redefine any weapon (name/speed(yield/idle/expire/renderer/color) — color
@@ -461,13 +461,13 @@ value (or the player if this target is hostile). Friendly targets ignore the pla
 
 ### 7.2 Weapon renderers (visual styles)
 
-| Renderer | Visual |
-|---|---|
-| 0 | Spinning 6-point line star (3 crossed ±0.01 lines), spins about (0.3,1,0.6) at 360°/s of absT fraction |
-| 1 | Identical to 0 (Laser uses this) |
-| 2 | Three orthogonal quads (cross) extended along velocity (`vel·0.1` trail) — "bolt" look |
-| 3 | Solid tetrahedron (0.01 scale), spinning |
-| 4 | 6-vertex random jittered line loop re-randomized **every frame** (crackling Disruptor) |
+| Renderer | Visual                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------ |
+| 0        | Spinning 6-point line star (3 crossed ±0.01 lines), spins about (0.3,1,0.6) at 360°/s of absT fraction |
+| 1        | Identical to 0 (Laser uses this)                                                                       |
+| 2        | Three orthogonal quads (cross) extended along velocity (`vel·0.1` trail) — "bolt" look                 |
+| 3        | Solid tetrahedron (0.01 scale), spinning                                                               |
+| 4        | 6-vertex random jittered line loop re-randomized **every frame** (crackling Disruptor)                 |
 
 All drawn unlit, double-sided, in the weapon's color.
 
@@ -566,7 +566,6 @@ Given shooter (`pos0`, `vel0`), target (`pos1`, `vel1`), projectile speed `vel`:
 - DEAD1/DEAD2 state path exists (5 s timer → wait-for-key respawn) but SP death bypasses
   it (§25).
 
-
 ---
 
 ## 10. Explosions & Dynamic Lights
@@ -602,46 +601,52 @@ Given shooter (`pos0`, `vel0`), target (`pos1`, `vel1`), projectile speed `vel`:
 
 ### 11.1 Body table (complete — from `ResetPlanets`, index order is canonical)
 
+> **Rewrite note:** the rewrite sources modern 2k textures (Solar-System-Scope set in
+> `public/textures/`, with attribution) instead of the original 43 PPM maps, and
+> Phobos/Deimos as GLB models. The table below remains canonical for **radii, distances,
+> obliquities, and orbital periods**; texture-file columns map to the new set via
+> `data/solar-system.json`.
+
 Radius in km (÷6000 → units). Distances in millions of km; game value used unless
 `realdistances` pref. Obliquity in degrees. Angular velocity = `0.004166/period`
 deg/s (period in days; negative = retrograde). All bodies get a 256×256 PPM texture.
 
-| # | Name | Radius km | Dist (game) | Dist (real) | Obliquity | Period (days) | Texture | Moon of |
-|---|---|---|---|---|---|---|---|---|
-| 0 | Sol | 696,000 | 0 | 0 | 0 | — | sol.ppm (special: unlit yellowish 0.8,0.8,0.6 sphere, color forced white) | — |
-| 1 | Mercury | 2,440 | 5.79 | 50.79 | 0 | 87.969 | mercury.ppm | Sol |
-| 2 | Venus | 6,052 | 10.82 | 108.2 | 177.3 | 224.7 | venus.ppm | Sol |
-| 3 | **Earth** | 6,371 | 14.96 | 149.6 | 23.45 | 365.256 | earth.ppm | Sol |
-| 4 | Moon | 1,737.5 | 0.3844 | 0.3844 | 0 | 27.3 | moon.ppm | Earth (3) |
-| 5 | Mars | 3,390 | 22.79 | 227.9 | 25.19 | 686.98 | mars.ppm | Sol |
-| 6 | Phobos | 13 | 0.00938 | 0.00938 | 0 | 0.319 | phobos.ppm | Mars (5) |
-| 7 | Deimos | 8 | 0.02234 | 0.02234 | 0 | 1.262 | deimos.ppm | Mars (5) |
-| 8 | Jupiter | 69,911 | 50 | 778.4 | 3.12 | 4332 | jupiter.ppm | Sol |
-| 9 | Io | 1,821 | 0.421 | 0.421 | 0 | 1.769 | io.ppm | Jupiter (8) |
-| 10 | Europa | 1,565 | 0.671 | 0.671 | 0 | 3.552 | europa.ppm | Jupiter (8) |
-| 11 | Ganymede | 2,634 | 1.070 | 1.070 | 0 | 7.155 | ganymede.ppm | Jupiter (8) |
-| 12 | Callisto | 2,403 | 1.883 | 1.883 | 0 | 16.69 | callisto.ppm | Jupiter (8) |
-| 13 | Saturn | 58,232 | 75 | 1427 | 26.73 | 10759 | saturn.ppm | Sol |
-| 14 | Mimas | 198.8 | 0.185 | 0.185 | 0 | 0.942 | mimas.ppm | Saturn (13) |
-| 15 | Enceladus | 249.1 | 0.238 | 0.238 | 0 | 1.37 | enceladus.ppm | Saturn (13) |
-| 16 | Tethys | 529.9 | 0.294 | 0.294 | 0 | 1.888 | tethys.ppm | Saturn (13) |
-| 17 | Dione | 560 | 0.377 | 0.377 | 0 | 2.737 | dione.ppm | Saturn (13) |
-| 18 | Rhea | 764 | 0.527 | 0.527 | 0 | 4.518 | rhea.ppm | Saturn (13) |
-| 19 | Titan | 2,575 | 1.221 | 1.221 | 0 | 15.9 | titan.ppm | Saturn (13) |
-| 20 | Iapetus | 718 | 3.561 | 3.561 | 0 | 79.33 | iapetus.ppm | Saturn (13) |
-| 21 | Uranus | 25,362 | 100 | 2871 | 97.86 | 30685 | uranus.ppm | Sol |
-| 22 | Miranda | 235 | 0.130 | 0.130 | 0 | 1.413 | miranda.ppm | Uranus (21) |
-| 23 | Ariel | 580 | 0.191 | 0.191 | 0 | 2.52 | ariel.ppm | Uranus (21) |
-| 24 | Umbriel | 585 | 0.266 | 0.266 | 0 | 4.144 | umbriel.ppm | Uranus (21) |
-| 25 | Titania | 789 | 0.436 | 0.436 | 0 | 8.706 | titania.ppm | Uranus (21) |
-| 26 | Oberon | 761 | 0.583 | 0.583 | 0 | 13.463 | oberon.ppm | Uranus (21) |
-| 27 | Neptune | 24,766 | 125 | 4498 | 29.56 | 60189 | neptune.ppm | Sol |
-| 28 | Triton | 1,352.6 | 0.355 | 0.355 | 0 | −5.877 (retrograde) | triton.ppm | Neptune (27) |
-| 29 | Proteus | 218 | 0.118 | 0.118 | 0 | 1.122 | proteus.ppm | Neptune (27) |
-| 30 | Pluto | 1,137 | 150 | 5906 | 122.0 | 90465 | pluto.ppm | Sol |
-| 31 | Charon | 586 | 0.019 | 0.019 | 0 | 6.387 | charon.ppm | Pluto (30) |
-| 32 | Charon2 | 150 | 0.019 | 0.019 | 0 | 6.387 | charon.ppm | Charon (31) — *joke/duplicate body* |
-| 33 | New | 856,080 | 1000 | 15906 | 122.0 | 90465 | new.ppm | Sol — *"New" star* |
+| #   | Name      | Radius km | Dist (game) | Dist (real) | Obliquity | Period (days)       | Texture                                                                   | Moon of                             |
+| --- | --------- | --------- | ----------- | ----------- | --------- | ------------------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 0   | Sol       | 696,000   | 0           | 0           | 0         | —                   | sol.ppm (special: unlit yellowish 0.8,0.8,0.6 sphere, color forced white) | —                                   |
+| 1   | Mercury   | 2,440     | 5.79        | 50.79       | 0         | 87.969              | mercury.ppm                                                               | Sol                                 |
+| 2   | Venus     | 6,052     | 10.82       | 108.2       | 177.3     | 224.7               | venus.ppm                                                                 | Sol                                 |
+| 3   | **Earth** | 6,371     | 14.96       | 149.6       | 23.45     | 365.256             | earth.ppm                                                                 | Sol                                 |
+| 4   | Moon      | 1,737.5   | 0.3844      | 0.3844      | 0         | 27.3                | moon.ppm                                                                  | Earth (3)                           |
+| 5   | Mars      | 3,390     | 22.79       | 227.9       | 25.19     | 686.98              | mars.ppm                                                                  | Sol                                 |
+| 6   | Phobos    | 13        | 0.00938     | 0.00938     | 0         | 0.319               | phobos.ppm                                                                | Mars (5)                            |
+| 7   | Deimos    | 8         | 0.02234     | 0.02234     | 0         | 1.262               | deimos.ppm                                                                | Mars (5)                            |
+| 8   | Jupiter   | 69,911    | 50          | 778.4       | 3.12      | 4332                | jupiter.ppm                                                               | Sol                                 |
+| 9   | Io        | 1,821     | 0.421       | 0.421       | 0         | 1.769               | io.ppm                                                                    | Jupiter (8)                         |
+| 10  | Europa    | 1,565     | 0.671       | 0.671       | 0         | 3.552               | europa.ppm                                                                | Jupiter (8)                         |
+| 11  | Ganymede  | 2,634     | 1.070       | 1.070       | 0         | 7.155               | ganymede.ppm                                                              | Jupiter (8)                         |
+| 12  | Callisto  | 2,403     | 1.883       | 1.883       | 0         | 16.69               | callisto.ppm                                                              | Jupiter (8)                         |
+| 13  | Saturn    | 58,232    | 75          | 1427        | 26.73     | 10759               | saturn.ppm                                                                | Sol                                 |
+| 14  | Mimas     | 198.8     | 0.185       | 0.185       | 0         | 0.942               | mimas.ppm                                                                 | Saturn (13)                         |
+| 15  | Enceladus | 249.1     | 0.238       | 0.238       | 0         | 1.37                | enceladus.ppm                                                             | Saturn (13)                         |
+| 16  | Tethys    | 529.9     | 0.294       | 0.294       | 0         | 1.888               | tethys.ppm                                                                | Saturn (13)                         |
+| 17  | Dione     | 560       | 0.377       | 0.377       | 0         | 2.737               | dione.ppm                                                                 | Saturn (13)                         |
+| 18  | Rhea      | 764       | 0.527       | 0.527       | 0         | 4.518               | rhea.ppm                                                                  | Saturn (13)                         |
+| 19  | Titan     | 2,575     | 1.221       | 1.221       | 0         | 15.9                | titan.ppm                                                                 | Saturn (13)                         |
+| 20  | Iapetus   | 718       | 3.561       | 3.561       | 0         | 79.33               | iapetus.ppm                                                               | Saturn (13)                         |
+| 21  | Uranus    | 25,362    | 100         | 2871        | 97.86     | 30685               | uranus.ppm                                                                | Sol                                 |
+| 22  | Miranda   | 235       | 0.130       | 0.130       | 0         | 1.413               | miranda.ppm                                                               | Uranus (21)                         |
+| 23  | Ariel     | 580       | 0.191       | 0.191       | 0         | 2.52                | ariel.ppm                                                                 | Uranus (21)                         |
+| 24  | Umbriel   | 585       | 0.266       | 0.266       | 0         | 4.144               | umbriel.ppm                                                               | Uranus (21)                         |
+| 25  | Titania   | 789       | 0.436       | 0.436       | 0         | 8.706               | titania.ppm                                                               | Uranus (21)                         |
+| 26  | Oberon    | 761       | 0.583       | 0.583       | 0         | 13.463              | oberon.ppm                                                                | Uranus (21)                         |
+| 27  | Neptune   | 24,766    | 125         | 4498        | 29.56     | 60189               | neptune.ppm                                                               | Sol                                 |
+| 28  | Triton    | 1,352.6   | 0.355       | 0.355       | 0         | −5.877 (retrograde) | triton.ppm                                                                | Neptune (27)                        |
+| 29  | Proteus   | 218       | 0.118       | 0.118       | 0         | 1.122               | proteus.ppm                                                               | Neptune (27)                        |
+| 30  | Pluto     | 1,137     | 150         | 5906        | 122.0     | 90465               | pluto.ppm                                                                 | Sol                                 |
+| 31  | Charon    | 586       | 0.019       | 0.019       | 0         | 6.387               | charon.ppm                                                                | Pluto (30)                          |
+| 32  | Charon2   | 150       | 0.019       | 0.019       | 0         | 6.387               | charon.ppm                                                                | Charon (31) — *joke/duplicate body* |
+| 33  | New       | 856,080   | 1000        | 15906       | 122.0     | 90465               | new.ppm                                                                   | Sol — *"New" star*                  |
 
 ### 11.2 Placement math
 
@@ -687,12 +692,12 @@ deg/s (period in days; negative = retrograde). All bodies get a 256×256 PPM tex
 
 Four rings, attached to fixed primaries with fixed radii (km ÷ 6000):
 
-| Ring | Primary | Inner r | Outer r | Texture |
-|---|---|---|---|---|
-| 0 | Jupiter (8) | 102,000 | 129,130 | maps/jupring.ppm |
-| 1 | Saturn (13) | 74,400 | 140,154 | maps/satring.ppm |
-| 2 | Uranus (21) | 38,949 | 50,271 | maps/uraring.ppm |
-| 3 | Neptune (27) | 42,000 | 63,000 | maps/nepring.ppm |
+| Ring | Primary      | Inner r | Outer r | Texture          |
+| ---- | ------------ | ------- | ------- | ---------------- |
+| 0    | Jupiter (8)  | 102,000 | 129,130 | maps/jupring.ppm |
+| 1    | Saturn (13)  | 74,400  | 140,154 | maps/satring.ppm |
+| 2    | Uranus (21)  | 38,949  | 50,271  | maps/uraring.ppm |
+| 3    | Neptune (27) | 42,000  | 63,000  | maps/nepring.ppm |
 
 - Texture: 256×8 RGBA built from a 255×8 PPM; **alpha = blue channel** (transparent gaps
   where the source is dark); column 255 forced fully transparent (seam).
@@ -706,6 +711,10 @@ Four rings, attached to fixed primaries with fixed radii (km ÷ 6000):
 ---
 
 ## 13. Starfield
+
+> **Rewrite note:** the rewrite uses a Tycho-2 subset (VizieR I/259, ~71k stars,
+> `data/starfield/stars.csv`, RA/DE/VTmag) instead of the hard-coded 2000-star list;
+> sparse/dense modes become magnitude filters.
 
 - Database: **2000 real stars** (Raul Alonso's `ssystem`): unit vectors (x,y,z) +
   apparent magnitude, brightest first (mag −1.40 … ~4+).
@@ -762,21 +771,21 @@ Coordinates are pixels, origin bottom-left (GL convention). Toggled wholesale by
 
 ### 17.1 Layout
 
-| Element | Position | Content |
-|---|---|---|
-| Center crosshair | screen center | 8×8 bitmap, gray 0.8 |
-| Radar | top-center circle | §17.2 |
-| Throttle bar | left of radar (`cx − 1.4r`, spanning `±0.9r` vertical) | §17.3 |
-| Velocity text | left of throttle | speed in km (`|vel|·6000`), blue at 0, green moving forward, red moving backward |
-| Target name+range | right of radar (`cx + 2.0r`, top) | `Name:range_km`, red/green by faction; planet lock shows surface range |
-| Waypoint info | under target range | `N:range_km`, light gray |
-| Weapon name | right of radar, bottom | magenta 0.8/0/0.8 when ready to fire, gray otherwise |
-| Player shields bar | `cx + 1.2r` | vertical bar, green/yellow/red tiers |
-| Target shields bar | `cx + 1.5r` | same scheme |
-| FPS / bandwidth | bottom-left corner | when `F` on: `fps: N.N`, `R:recv_bps` (red), `S:xmit_bps` (green) |
-| Console | bottom-left, 10 lines | §18.1 |
-| Center message | mid-screen, orange | §18.2 |
-| Lock cursor, aim cursor, motion cursors, waypoint cursor | world-anchored | §17.4 |
+| Element                                                  | Position                                               | Content                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Center crosshair                                         | screen center                                          | 8×8 bitmap, gray 0.8                                                   |
+| Radar                                                    | top-center circle                                      | §17.2                                                                  |
+| Throttle bar                                             | left of radar (`cx − 1.4r`, spanning `±0.9r` vertical) | §17.3                                                                  |
+| Velocity text                                            | left of throttle                                       | speed in km (`                                                         | vel | ·6000`), blue at 0, green moving forward, red moving backward |
+| Target name+range                                        | right of radar (`cx + 2.0r`, top)                      | `Name:range_km`, red/green by faction; planet lock shows surface range |
+| Waypoint info                                            | under target range                                     | `N:range_km`, light gray                                               |
+| Weapon name                                              | right of radar, bottom                                 | magenta 0.8/0/0.8 when ready to fire, gray otherwise                   |
+| Player shields bar                                       | `cx + 1.2r`                                            | vertical bar, green/yellow/red tiers                                   |
+| Target shields bar                                       | `cx + 1.5r`                                            | same scheme                                                            |
+| FPS / bandwidth                                          | bottom-left corner                                     | when `F` on: `fps: N.N`, `R:recv_bps` (red), `S:xmit_bps` (green)      |
+| Console                                                  | bottom-left, 10 lines                                  | §18.1                                                                  |
+| Center message                                           | mid-screen, orange                                     | §18.2                                                                  |
+| Lock cursor, aim cursor, motion cursors, waypoint cursor | world-anchored                                         | §17.4                                                                  |
 
 ### 17.2 Radar (Wing Commander-style)
 
@@ -802,12 +811,12 @@ Coordinates are pixels, origin bottom-left (GL convention). Toggled wholesale by
 
 ### 17.4 World-anchored cursors (GLUT bitmaps)
 
-| Cursor | Bitmap (hex rows) | Color | Shown when |
-|---|---|---|---|
-| Lock bracket (16×16) | `ff ff 80 01 ×13, ff ff` | red/green/blue/cyan | locked object on screen |
-| Aim cursor (8×8) | `81 42 24 00 00 24 42 81` | yellow | locked hostile within weapon range and a trajectory solution exists (position = Aim solver output) |
-| Motion cursor (8×8) | `18 24 42 81 81 42 24 18` | green (forward) / red (reverse) | Newtonian mode, moving; drawn along ±velocity direction |
-| Waypoint cursor (8×8) | `3c 00 81 81 81 81 00 3c` | white-blue (0.8,0.8,1.8) | waypoint selected |
+| Cursor                | Bitmap (hex rows)         | Color                           | Shown when                                                                                         |
+| --------------------- | ------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Lock bracket (16×16)  | `ff ff 80 01 ×13, ff ff`  | red/green/blue/cyan             | locked object on screen                                                                            |
+| Aim cursor (8×8)      | `81 42 24 00 00 24 42 81` | yellow                          | locked hostile within weapon range and a trajectory solution exists (position = Aim solver output) |
+| Motion cursor (8×8)   | `18 24 42 81 81 42 24 18` | green (forward) / red (reverse) | Newtonian mode, moving; drawn along ±velocity direction                                            |
+| Waypoint cursor (8×8) | `3c 00 81 81 81 81 00 3c` | white-blue (0.8,0.8,1.8)        | waypoint selected                                                                                  |
 
 All world cursors are only drawn if the projected raster position is valid (in front of
 the camera). The center crosshair bitmap: `10 10 00 c6 00 10 10 00`.
@@ -835,7 +844,6 @@ the camera). The center crosshair bitmap: `10 10 00 c6 00 10 10 00`.
 - Each new message plays `SOUND_COMM` (communicator blip) if sound on.
 - Mission briefings are shown automatically on mission load and re-shown with `b`.
 
-
 ---
 
 ## 19. Models: `.tri` & AC3D Formats
@@ -844,7 +852,7 @@ the camera). The center crosshair bitmap: `10 10 00 c6 00 10 10 00`.
 
 One triangle per line: **9 floats + 1 hex color token**:
 
-```
+```txt
 x1 y1 z1  x2 y2 z2  x3 y3 z3  0xRRGGBB
 ```
 
@@ -886,6 +894,12 @@ radius of 0.030** for fairness (single-player keeps authored scale).
 
 ## 20. Mission File Format — Complete Grammar
 
+> **Rewrite note:** the rewrite does *not* parse `.msn` (no custom formats — coding
+> standard 6). Missions live as JSON under `data/missions/` validated by
+> `mission.schema.json` (Y-up coords, GLB models). This section documents the legacy
+> format and — more importantly — the *semantics* (cursor, object properties, defaults,
+> loader reset rules) the JSON schema must preserve.
+
 Mission files live in `missions/*.msn` (+ `.inc` include files). Whitespace-separated
 tokens; `/* … */` comments (token-based, not line-based). Files are read through a stack
 of up to 16 open files (`include`). Case-insensitive keywords. A "cursor" is global state
@@ -893,7 +907,7 @@ shared by placement tokens.
 
 ### 20.1 Top-level tokens
 
-```
+```txt
 cursor { ... }            set the mission cursor
 player { }                place the player at the cursor (velocity zeroed)
 waypoint { }              add cursor position as a waypoint
@@ -922,33 +936,33 @@ Inside braces, tokens are consumed **in order, cycling x→y→z**:
 
 ### 20.3 `object` block properties
 
-| Property | Type | Default | Notes |
-|---|---|---|---|
-| `model name` | string | `null.tri` (model 0) | `.tri` or `.ac`; load failure logs and keeps model −1 (object undrawable) |
-| `name token` | string | model name | identity for events/lookups |
-| `score N` | int | 0 | points on kill |
-| `strategy s` | keyword | donothing | `sit1..4`, `hunt1..4`, `donothing` |
-| `hidden` | *(any)* | 0 | **always sets hidden=1 regardless of value** (§25) |
-| `invisible` | *(any)* | 0 | same quirk |
-| `friendly` | *(any)* | 0 | same quirk |
-| `weapon N` | int | 4 (Spare) | clamped to 0..9 |
-| `maxshields N` | float | 100 | also sets current shields |
-| `shieldregen N` | float | 5.0 | |
-| `turnrate N` | float | 0.3 | AI turn deflection |
-| `speed N` | float | 0.01 | AI max thrust (maxvel) |
+| Property        | Type    | Default              | Notes                                                                     |
+| --------------- | ------- | -------------------- | ------------------------------------------------------------------------- |
+| `model name`    | string  | `null.tri` (model 0) | `.tri` or `.ac`; load failure logs and keeps model −1 (object undrawable) |
+| `name token`    | string  | model name           | identity for events/lookups                                               |
+| `score N`       | int     | 0                    | points on kill                                                            |
+| `strategy s`    | keyword | donothing            | `sit1..4`, `hunt1..4`, `donothing`                                        |
+| `hidden`        | *(any)* | 0                    | **always sets hidden=1 regardless of value** (§25)                        |
+| `invisible`     | *(any)* | 0                    | same quirk                                                                |
+| `friendly`      | *(any)* | 0                    | same quirk                                                                |
+| `weapon N`      | int     | 4 (Spare)            | clamped to 0..9                                                           |
+| `maxshields N`  | float   | 100                  | also sets current shields                                                 |
+| `shieldregen N` | float   | 5.0                  |                                                                           |
+| `turnrate N`    | float   | 0.3                  | AI turn deflection                                                        |
+| `speed N`       | float   | 0.01                 | AI max thrust (maxvel)                                                    |
 
 ### 20.4 `planet` block
 
 Select via `name PlanetName` (must exist), then:
 
-| Property | Effect |
-|---|---|
-| `newname X` | rename planet (affects cursor lookups/labels) |
-| `reposition` | move planet to the current cursor |
-| `hidden` | hide planet (removes from gravity/InsidePlanet too) |
-| `map file.ppm` | swap texture |
-| `oblicity deg` | set axial tilt |
-| `radius km` | set radius (÷6000; recomputes radius², mass=r³, rebuilds geometry) |
+| Property       | Effect                                                             |
+| -------------- | ------------------------------------------------------------------ |
+| `newname X`    | rename planet (affects cursor lookups/labels)                      |
+| `reposition`   | move planet to the current cursor                                  |
+| `hidden`       | hide planet (removes from gravity/InsidePlanet too)                |
+| `map file.ppm` | swap texture                                                       |
+| `oblicity deg` | set axial tilt                                                     |
+| `radius km`    | set radius (÷6000; recomputes radius², mass=r³, rebuilds geometry) |
 
 ### 20.5 `weapon` block
 
@@ -980,16 +994,16 @@ optional `enabled`/`disabled` state, position = cursor at parse time. Events are
 
 ### 21.1 Triggers (`trigger` keyword + `value`)
 
-| Trigger | Value | Fires when |
-|---|---|---|
-| `true` | — | Immediately on first event evaluation (next frame) |
-| `approach` | km | Player within value of event position (distance² compare; value ÷6000 at parse) |
-| `stopnear` | km | Player velocity is exactly zero AND within value of event position |
-| `depart` | km | Player **beyond** value from event position |
-| `destroy` | target name | Named target destroyed (checked in kill path, not per-frame) |
-| `shields` | `TargetName N` | Named target's shields drop to ≤ N (checked on missile hit) |
-| `score` | integer | `player.score ≥ value` |
-| `alarm` | seconds | Countdown timer; fires when it reaches 0 (a mission "clock") |
+| Trigger    | Value          | Fires when                                                                      |
+| ---------- | -------------- | ------------------------------------------------------------------------------- |
+| `true`     | —              | Immediately on first event evaluation (next frame)                              |
+| `approach` | km             | Player within value of event position (distance² compare; value ÷6000 at parse) |
+| `stopnear` | km             | Player velocity is exactly zero AND within value of event position              |
+| `depart`   | km             | Player **beyond** value from event position                                     |
+| `destroy`  | target name    | Named target destroyed (checked in kill path, not per-frame)                    |
+| `shields`  | `TargetName N` | Named target's shields drop to ≤ N (checked on missile hit)                     |
+| `score`    | integer        | `player.score ≥ value`                                                          |
+| `alarm`    | seconds        | Countdown timer; fires when it reaches 0 (a mission "clock")                    |
 
 Notes: approach/stopnear/depart values are km, converted ÷6000 when the event block
 closes. `shields` value is two tokens (`name number`) parsed into string + float.
@@ -1000,22 +1014,22 @@ drag the trigger with them — preserve or decide deliberately).
 
 Multiple `action` blocks per event execute in order when the trigger fires.
 
-| Action | Value | Effect |
-|---|---|---|
-| `message` | text (`{…}` braced or single token) | Show center-screen message (§18.2) |
-| `hide` / `unhide` | target name | Toggle target's hidden flag (hidden targets: no draw, no AI, no hits) |
-| `destroy` | target name | Kill target immediately (awards score, fires destroy events) |
-| `score` | int | Add to player score |
-| `enable` / `disable` | event name | Toggle another event's enabled flag |
-| `loadmission` | filename | **Load another mission and return immediately** (campaign chaining) |
-| `stop` | — | Zero player velocity |
-| `boom` | float | Explosion at the event's position, scaled by value |
-| `flash` | — | White screen flash |
-| `moveobject` | target name | Teleport target to event position |
-| `moveplayer` | — | Teleport player to event position |
-| `moveplanet` | planet name | Teleport planet to event position |
-| `hideplanet` / `unhideplanet` | planet name | Toggle planet visibility |
-| `betray` | target name | **Flip** the target's friendly flag |
+| Action                        | Value                               | Effect                                                                |
+| ----------------------------- | ----------------------------------- | --------------------------------------------------------------------- |
+| `message`                     | text (`{…}` braced or single token) | Show center-screen message (§18.2)                                    |
+| `hide` / `unhide`             | target name                         | Toggle target's hidden flag (hidden targets: no draw, no AI, no hits) |
+| `destroy`                     | target name                         | Kill target immediately (awards score, fires destroy events)          |
+| `score`                       | int                                 | Add to player score                                                   |
+| `enable` / `disable`          | event name                          | Toggle another event's enabled flag                                   |
+| `loadmission`                 | filename                            | **Load another mission and return immediately** (campaign chaining)   |
+| `stop`                        | —                                   | Zero player velocity                                                  |
+| `boom`                        | float                               | Explosion at the event's position, scaled by value                    |
+| `flash`                       | —                                   | White screen flash                                                    |
+| `moveobject`                  | target name                         | Teleport target to event position                                     |
+| `moveplayer`                  | —                                   | Teleport player to event position                                     |
+| `moveplanet`                  | planet name                         | Teleport planet to event position                                     |
+| `hideplanet` / `unhideplanet` | planet name                         | Toggle planet visibility                                              |
+| `betray`                      | target name                         | **Flip** the target's friendly flag                                   |
 
 After all actions run, the event's slot is freed (re-triggerable only by re-parsing the
 mission) and the target lock is sanity-checked.
@@ -1039,10 +1053,10 @@ Training missions chain via `alarm` countdowns + `loadmission` (e.g. train01 →
 Three non-positional, pre-cached samples (single instance each; a sound is not restarted
 while already playing):
 
-| Slot | File | Trigger |
-|---|---|---|
-| SOUND_FIRE | `sounds/phaser.wav` | Any missile launched (player or NPC) |
-| SOUND_BOOM | `sounds/explosion1.wav` | Every explosion |
+| Slot       | File                      | Trigger                                           |
+| ---------- | ------------------------- | ------------------------------------------------- |
+| SOUND_FIRE | `sounds/phaser.wav`       | Any missile launched (player or NPC)              |
+| SOUND_BOOM | `sounds/explosion1.wav`   | Every explosion                                   |
 | SOUND_COMM | `sounds/communicator.wav` | Every center-screen message (except while typing) |
 
 `e` toggles all sound. (Original backends: DirectSound on Windows, ESD on Linux, dummy
