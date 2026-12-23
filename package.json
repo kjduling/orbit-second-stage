@@ -4,10 +4,21 @@
   "description": "ORBIT space combat simulator rewrite — BabylonJS + Vite + TypeScript",
   "private": true,
   "type": "module",
+  "main": "dist-electron/main.cjs",
+  "author": {
+    "name": "Kevin J. Duling",
+    "email": "kevin@dustdevil.games"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "build:app": "node scripts/BuildApp.mjs",
+    "app:dev": "node scripts/AppDev.mjs",
+    "app:start": "npm run build && npm run build:app && electron .",
+    "app:startDbg": "VITE_DEBUG=true ELECTRON_DEBUG=1 npm run app:start",
+    "app:dist": "npm run build && npm run build:app && electron-builder",
+    "app:distDbg": "VITE_DEBUG=true npm run app:dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:run": "vitest run",
@@ -23,6 +34,9 @@
   "devDependencies": {
     "@types/node": "^24.10.1",
     "@vitest/coverage-v8": "^5.1.2",
+    "electron": "^44.5.1",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.2",
     "husky": "^9.1.7",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
@@ -30,6 +44,44 @@
     "vitest": "^5.1.2"
   },
   "allowScripts": {
-    "fsevents@2.3.3": true
+    "fsevents@2.3.3": true,
+    "esbuild": true,
+    "electron": true,
+    "electron-winstaller": true
+  },
+  "build": {
+    "appId": "games.dustdevil.orbit-second-stage",
+    "productName": "Orbit Second Stage",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*"
+    ],
+    "mac": {
+      "icon": "public/icon.png",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.graphics-design"
+    },
+    "win": {
+      "icon": "public/icon.png",
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "linux": {
+      "icon": "public/icon.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics"
+    }
   }
 }

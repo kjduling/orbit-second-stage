@@ -15,8 +15,14 @@ Columns (do not move a task to a column not listed here):
 - Backlog — queued but not started
 - Todo — up next, defined and ready to pick up
 - In Progress — actively being worked
-- Done — complete and verified
+- In Review — work finished and self-verified; awaiting Kevin's review
+- Done — complete, verified, AND reviewed by Kevin
 - Blocked — waiting on something outside this board
+
+Review gate: Echo never moves a ticket to Done. When work is finished and
+self-verified (subtasks complete, tests pass), move it to In Review and stop
+there. Kevin reviews it and moves it to Done himself. Only Kevin moves tickets
+out of In Review.
 
 ## Tags - classify every ticket
 
@@ -149,11 +155,11 @@ complete to the fraction of sub-tasks ticked, and a ticket with no sub-tasks is
 0% while open and 100% once it sits in a completed column. The tools recompute
 it on every create, edit and move, so never set it by hand.
 
-A ticket is only Done when it is genuinely finished: progress is 100% AND its
-tests pass. Moving an incomplete ticket into a completed column still goes
-through but now reports a warning - treat that warning as a stop sign, not a
-formality, and move the ticket back out until the work (and its tests) are
-complete.
+A ticket is only Done when it is genuinely finished: progress is 100%, its
+tests pass, AND Kevin has reviewed it and moved it out of In Review. Moving
+an incomplete ticket into a completed column still goes through but now
+reports a warning - treat that warning as a stop sign, not a formality, and
+move the ticket back out until the work (and its tests) are complete.
 
 ## Verify after every create/edit
 
