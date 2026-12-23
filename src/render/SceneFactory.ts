@@ -26,8 +26,14 @@ export const PREVIEW_CONSTANTS = {
   cameraName: 'previewCamera',
   /** Name of the placeholder hemispheric light. */
   lightName: 'previewLight',
-  /** Camera start position (game units) — inside the 500-unit star shell. */
-  cameraStart: { x: 0, y: 0, z: 0 },
+  /**
+   * Camera start position (game units) — 600 units from Sol down -Z, facing
+   * the sun at the origin (Babylon's default camera forward is +Z). Well
+   * outside the sun's 116-unit radius (SUN_RADIUS_UNITS) with the disc at a
+   * comfortable ~22° for the browser visual gate (Kevin, 2026-12-23); the
+   * star shell follows the camera, so stars are visible from anywhere.
+   */
+  cameraStart: { x: 0, y: 0, z: -600 },
   /** Babylon movement speed; the star shell follows the camera, so this only
    *  affects how fast culling regions sweep. */
   cameraSpeed: 10,

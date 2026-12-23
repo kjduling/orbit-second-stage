@@ -1,13 +1,15 @@
 /**
- * Application entry point (implementation plan §Implementation Order, step 1,
- * extended with the starfield scaffolding).
+ * Application entry point (implementation_plan.md, Render layer → Starfield
+ * + SceneFactory "sun light at Sol"; implementation order §step 1, extended
+ * with the starfield scaffolding and the sun).
  *
  * Boots the BabylonJS engine on the page's canvas, builds the preview camera
- * + placeholder light via SceneFactory, and hangs the Tycho-2 starfield off
- * the scene (implementation_plan.md, Render layer). The starfield's sky shell
- * is re-centered on the camera every frame via updateCamera() before render.
- * All logging goes through {@link Logger}; raw `console.*` calls are
- * forbidden (coding standards, Logging rule).
+ * + placeholder light via SceneFactory, hangs the Tycho-2 starfield off the
+ * scene, and places the sun (textured glowing sphere + PointLight +
+ * GlowLayer) at Sol. Per frame: the starfield's sky shell is re-centered on
+ * the camera via updateCamera(), and the sun advances its slow spin via
+ * update(dt) — both before render. All logging goes through {@link Logger};
+ * raw `console.*` calls are forbidden (coding standards, Logging rule).
  */
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
@@ -15,7 +17,9 @@ import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Logger, LogLevel } from './util/Logger.js';
 import { createPlaceholderLight, createPreviewCamera } from './render/SceneFactory.js';
 import { createStarfield } from './render/Starfield.js';
+import { createSun } from './render/Sun.js';
 import type { IStarfield } from './render/IStarfield.js';
+import type { ISun } from './render/ISun.js';
 
 /**
  * Retrieves the render canvas element from the document.
@@ -48,17 +52,20 @@ function start(): void {
   scene.clearColor = new Color4(0, 0, 0, 1);
 
   // Scene scaffolding (implementation_plan.md, Render layer): preview camera
-  // + placeholder light first, then the starfield content.
+  // + placeholder light first, then the starfield and sun content.
   const camera = createPreviewCamera(scene);
   createPlaceholderLight(scene);
   const starfield: IStarfield = createStarfield(scene);
   // Prime the shell/culling against the real camera before the first frame so
   // the placeholder geometry is never rendered.
   starfield.updateCamera(camera);
+  const sun: ISun = createSun(scene);
 
   engine.runRenderLoop(() => {
-    // Skybox follow + behind-camera culling must run before every render.
+    // Skybox follow + behind-camera culling must run before every render;
+    // the sun's slow spin advances on real frame delta (ms → s).
     starfield.updateCamera(camera);
+    sun.update(engine.getDeltaTime() / 1000);
     scene.render();
   });
 
