@@ -41,6 +41,39 @@
       #loading-overlay.hidden {
         opacity: 0;
       }
+
+      #fatal-error {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        padding: 2rem;
+        text-align: center;
+        color: #c9d6e2;
+        font-family: monospace;
+        background: #000;
+        z-index: 10;
+      }
+
+      #fatal-error h1 {
+        margin: 0;
+        color: #ff6b6b;
+        font-size: 1.5rem;
+      }
+
+      #fatal-error p {
+        margin: 0;
+        max-width: 42rem;
+        line-height: 1.6;
+      }
+
+      #fatal-error .fatal-error-detail {
+        color: #7a8794;
+        font-size: 0.85rem;
+      }
     </style>
   </head>
   <body>

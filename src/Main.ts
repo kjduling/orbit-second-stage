@@ -3,18 +3,24 @@
  * + SceneFactory "sun light at Sol"; implementation order §step 1, extended
  * with the starfield scaffolding and the sun).
  *
- * Boots the BabylonJS engine on the page's canvas, builds the preview camera
- * + placeholder light via SceneFactory, hangs the Tycho-2 starfield off the
- * scene, and places the sun (textured glowing sphere + PointLight +
- * GlowLayer) at Sol. Per frame: the starfield's sky shell is re-centered on
- * the camera via updateCamera(), and the sun advances its slow spin via
+ * Boots the rendering engine on the page's canvas — WebGPU preferred, with a
+ * WebGL2 fallback when WebGPU is unsupported or fails to initialise
+ * (src/engine/EngineFactory) — then builds the preview camera + placeholder
+ * light via SceneFactory, hangs the Tycho-2 starfield off the scene, and
+ * places the sun (textured glowing sphere + PointLight + GlowLayer) at Sol.
+ * When neither engine can start, an informative on-page error replaces the
+ * blank canvas. Per frame: the starfield's sky shell is re-centered on the
+ * camera via updateCamera(), and the sun advances its slow spin via
  * update(dt) — both before render. All logging goes through {@link Logger};
  * raw `console.*` calls are forbidden (coding standards, Logging rule).
  */
-import { Engine } from '@babylonjs/core/Engines/engine';
+import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { Logger, LogLevel } from './util/Logger.js';
+import { EngineFactory } from './engine/EngineFactory.js';
+import { WebGpuEngineCandidate } from './engine/WebGpuEngineCandidate.js';
+import { WebGlEngineCandidate } from './engine/WebGlEngineCandidate.js';
 import { createPlaceholderLight, createPreviewCamera } from './render/SceneFactory.js';
 import { createStarfield } from './render/Starfield.js';
 import { createSun } from './render/Sun.js';
@@ -36,10 +42,48 @@ function getCanvas(): HTMLCanvasElement {
 }
 
 /**
- * Creates and starts the BabylonJS engine, scene, preview camera, placeholder
- * light, and starfield.
+ * Last-resort path when no engine candidate could start (neither a WebGPU
+ * adapter nor a WebGL2 context exists on this device): hides the loading
+ * overlay — otherwise it would sit frozen over a blank canvas — and replaces
+ * the page with an informative message explaining what is missing and what
+ * to try. The error detail is appended so a developer can still see the
+ * underlying factory failure without opening the console.
+ *
+ * @param error - The failure that exhausted the engine candidates.
  */
-function start(): void {
+function showFatalError(error: unknown): void {
+  Logger.error('No rendering engine could start on this device', error);
+
+  const overlay = document.getElementById('loading-overlay');
+  if (overlay !== null) {
+    overlay.classList.add('hidden');
+  }
+
+  const panel = document.createElement('div');
+  panel.id = 'fatal-error';
+
+  const heading = document.createElement('h1');
+  heading.textContent = 'ORBIT cannot start';
+
+  const message = document.createElement('p');
+  message.textContent =
+    'This browser or device supports neither WebGPU nor WebGL 2, so the 3D ' +
+    'renderer cannot start. Try an up-to-date Chrome, Edge, Firefox, or Safari ' +
+    'with hardware acceleration enabled.';
+
+  const detail = document.createElement('p');
+  detail.className = 'fatal-error-detail';
+  detail.textContent = `Details: ${error instanceof Error ? error.message : String(error)}`;
+
+  panel.append(heading, message, detail);
+  document.body.appendChild(panel);
+}
+
+/**
+ * Creates and starts the rendering engine (WebGPU preferred, WebGL2
+ * fallback), scene, preview camera, placeholder light, starfield, and sun.
+ */
+async function start(): Promise<void> {
   Logger.setProduction(import.meta.env.PROD);
   // Development gets DEBUG chatter (starfield build stats, control attach);
   // production stays at ERROR+WARN only (Logger rule 8, level discipline).
@@ -47,7 +91,20 @@ function start(): void {
   Logger.info('ORBIT second stage booting');
 
   const canvas = getCanvas();
-  const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+
+  // Engine selection: prefer WebGPU, fall back to WebGL2 when WebGPU is
+  // unsupported or fails to initialise. Exhausting every candidate (no
+  // WebGPU adapter AND no WebGL2 context) throws inside the factory; that
+  // failure becomes the on-page error message rather than a stuck overlay.
+  const engineFactory = new EngineFactory([new WebGpuEngineCandidate(), new WebGlEngineCandidate()]);
+  let engine: AbstractEngine;
+  try {
+    engine = await engineFactory.create(canvas);
+  } catch (error) {
+    showFatalError(error);
+    return;
+  }
+
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0, 0, 0, 1);
 
