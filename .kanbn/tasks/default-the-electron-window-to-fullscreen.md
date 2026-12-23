@@ -5,8 +5,9 @@ tags:
   - feature
   - medium
 created: 2026-12-23T00:10:26.044Z
-updated: 2026-12-23T00:13:34.280Z
+updated: 2026-12-23T05:52:56.887Z
 started: 2026-12-23T00:10:26.056Z
+completed: 2026-12-23T05:52:56.887Z
 ---
 
 # Default the Electron window to fullscreen
@@ -46,4 +47,9 @@ Kevin's call: the Electron shell should open fullscreen by default, matching the
   date: 2026-12-23T00:13:34.257Z
   fromColumn: In Progress
   toColumn: In Review
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-23T05:52:56.887Z
+  fromColumn: In Review
+  toColumn: Done
   author: Kevin J. Duling

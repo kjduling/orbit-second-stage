@@ -6,7 +6,7 @@ tags:
   - feature
   - high
 created: 2026-12-22T18:01:53.217Z
-updated: 2026-12-22T23:52:59.217Z
+updated: 2026-12-23T05:52:54.987Z
 started: 2026-12-22T18:05:27.798Z
 completed: 2026-12-22T18:56:15.756Z
 ---
@@ -80,4 +80,9 @@ Port the Electron shell from ../orbit-second-stage into this rewrite so the same
   date: 2026-12-22T23:52:59.188Z
   fromColumn: Done
   toColumn: In Review
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-23T05:52:54.987Z
+  fromColumn: In Review
+  toColumn: Done
   author: Kevin J. Duling
