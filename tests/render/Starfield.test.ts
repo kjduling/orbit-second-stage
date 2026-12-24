@@ -441,7 +441,9 @@ describe('Starfield', () => {
         800,
       );
       const positions = scene.getMeshByName(STARFIELD_MESH_NAME)!.getVerticesData('position')!;
-      expect(Math.abs(edgeLength(positions) - expectedHalf * 2) / (expectedHalf * 2)).toBeLessThan(1e-4);
+      expect(Math.abs(edgeLength(positions) - expectedHalf * 2) / (expectedHalf * 2)).toBeLessThan(
+        1e-4,
+      );
 
       vi.restoreAllMocks();
       starfield.dispose();
@@ -468,7 +470,9 @@ describe('Starfield', () => {
         STARFIELD_CONSTANTS.fallbackViewportHeightPx,
       );
       const positions = scene.getMeshByName(STARFIELD_MESH_NAME)!.getVerticesData('position')!;
-      expect(Math.abs(edgeLength(positions) - expectedHalf * 2) / (expectedHalf * 2)).toBeLessThan(1e-4);
+      expect(Math.abs(edgeLength(positions) - expectedHalf * 2) / (expectedHalf * 2)).toBeLessThan(
+        1e-4,
+      );
 
       heightSpy.mockRestore();
       vi.restoreAllMocks();

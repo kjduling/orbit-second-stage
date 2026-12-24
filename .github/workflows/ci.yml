@@ -27,6 +27,10 @@ jobs:
           cache: "npm"
       - name: Install dependencies
         run: npm ci
+      # Lint gate: Prettier formatting plus the type-aware rules (floating
+      # promises, serial await in loops) that must hold in CI.
+      - name: Lint
+        run: npm run lint
       # Strict typecheck gate: fails the build on type errors rather than
       # leaving them to an editor squiggle that nobody sees.
       - name: Typecheck

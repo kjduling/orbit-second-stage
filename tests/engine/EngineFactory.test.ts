@@ -54,9 +54,9 @@ describe('EngineFactory', () => {
       create: () => webgpu,
     });
 
-    await expect(
-      new EngineFactory([asyncCandidate]).create({} as HTMLCanvasElement),
-    ).resolves.toBe(webgpu);
+    await expect(new EngineFactory([asyncCandidate]).create({} as HTMLCanvasElement)).resolves.toBe(
+      webgpu,
+    );
   });
 
   it('skips an unsupported candidate and uses the next', async () => {

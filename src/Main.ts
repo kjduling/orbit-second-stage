@@ -96,7 +96,10 @@ async function start(): Promise<void> {
   // unsupported or fails to initialise. Exhausting every candidate (no
   // WebGPU adapter AND no WebGL2 context) throws inside the factory; that
   // failure becomes the on-page error message rather than a stuck overlay.
-  const engineFactory = new EngineFactory([new WebGpuEngineCandidate(), new WebGlEngineCandidate()]);
+  const engineFactory = new EngineFactory([
+    new WebGpuEngineCandidate(),
+    new WebGlEngineCandidate(),
+  ]);
   let engine: AbstractEngine;
   try {
     engine = await engineFactory.create(canvas);
@@ -138,4 +141,7 @@ async function start(): Promise<void> {
   Logger.info('Engine started');
 }
 
-start();
+// Top-level rejection guard: start() only catches engine-creation failures
+// itself, so route anything else to the fatal-error overlay instead of
+// letting the promise float unhandled.
+start().catch(showFatalError);

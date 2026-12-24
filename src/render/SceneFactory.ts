@@ -117,11 +117,7 @@ export function createPreviewCamera(scene: Scene): FreeCamera {
  */
 export function createPlaceholderLight(scene: Scene): HemisphericLight {
   Logger.trace('SceneFactory.createPlaceholderLight');
-  const light = new HemisphericLight(
-    PREVIEW_CONSTANTS.lightName,
-    new Vector3(0, 1, 0),
-    scene,
-  );
+  const light = new HemisphericLight(PREVIEW_CONSTANTS.lightName, new Vector3(0, 1, 0), scene);
   light.intensity = PREVIEW_CONSTANTS.lightIntensity;
   Logger.debug('SceneFactory: placeholder light created', {
     name: light.name,

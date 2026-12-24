@@ -80,7 +80,10 @@ describe('raDecToUnitVector', () => {
       return state / 0x100000000;
     };
     for (let i = 0; i < 50; i += 1) {
-      const [x, y, z] = raDecToUnitVector(next() * 360, (Math.asin(2 * next() - 1) * 180) / Math.PI);
+      const [x, y, z] = raDecToUnitVector(
+        next() * 360,
+        (Math.asin(2 * next() - 1) * 180) / Math.PI,
+      );
       expect(Math.hypot(x, y, z)).toBeCloseTo(1, 10);
     }
   });

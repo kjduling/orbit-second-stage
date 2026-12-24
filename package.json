@@ -16,8 +16,8 @@
     "build": "tsc && vite build",
     "buildDbg": "VITE_DEBUG=true npm run build",
     "preview": "vite preview",
-    "build:app": "node scripts/build-app.mjs",
-    "app:dev": "node scripts/app-dev.mjs",
+    "build:app": "node scripts/BuildApp.mjs",
+    "app:dev": "node scripts/AppDev.mjs",
     "app:start": "npm run build && npm run build:app && electron .",
     "app:startDbg": "VITE_DEBUG=true ELECTRON_DEBUG=1 STEAM_DEBUG=1 npm run app:start",
     "app:dist": "npm run build && npm run build:app && electron-builder",
@@ -48,9 +48,15 @@
     "electron": "^44.5.1",
     "electron-builder": "^26.15.3",
     "esbuild": "^0.28.2",
+    "eslint": "^10.12.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-prettier": "^5.5.7",
     "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.2",
     "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vite": "^8.4.5",
     "vite-plugin-mkcert": "^2.1.0",
     "vitest": "^5.1.2"
@@ -60,6 +66,12 @@
     "esbuild": true,
     "electron": true,
     "electron-winstaller": true
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "prettier --write",
+      "eslint --fix"
+    ]
   },
   "build": {
     "appId": "games.dustdevil.orbit-second-stage",

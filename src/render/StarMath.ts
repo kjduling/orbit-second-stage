@@ -11,7 +11,7 @@
  * @see docs/game_specification.md §13 — the original `starfield` preference
  */
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { StarRecord } from './StarRecord.js';
 
 /**

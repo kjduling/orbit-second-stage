@@ -10,6 +10,9 @@ export default defineConfig({
     // coverage below rather than dragged in with a jsdom polyfill.
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // The lint-trap suite boots ESLint's type-aware project service (~13s+)
+    // and runs opt-in via `npm run test:lint-traps` instead.
+    exclude: ['tests/EslintTraps.test.ts'],
     coverage: {
       // v8 uses the runtime's own coverage counters — no instrumentation pass.
       provider: 'v8',
