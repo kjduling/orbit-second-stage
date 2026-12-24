@@ -9,6 +9,7 @@
     "name": "Kevin J. Duling",
     "email": "kevin@dustdevil.games"
   },
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "host": "vite --host",
