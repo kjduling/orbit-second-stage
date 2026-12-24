@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "vite",
     "host": "vite --host",
-    "build": "tsc -b tsconfig.build.json && tsc && vite build",
+    "build": "tsc && vite build",
     "buildDbg": "VITE_DEBUG=true npm run build",
     "preview": "vite preview",
     "build:app": "node scripts/build-app.mjs",
@@ -29,6 +29,7 @@
     "test:run": "vitest run",
     "test:lint-traps": "vitest run --config vitest.lint-traps.config.ts",
     "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs}\"",
     "docs": "typedoc",
