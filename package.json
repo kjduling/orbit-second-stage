@@ -39,6 +39,7 @@
   "dependencies": {
     "@babylonjs/core": "9.40.0",
     "@babylonjs/gui": "9.40.0",
+    "@babylonjs/inspector": "9.40.0",
     "@babylonjs/loaders": "9.40.0",
     "ajv": "^8.17.1"
   },

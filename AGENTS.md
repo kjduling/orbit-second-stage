@@ -7,8 +7,8 @@ kanbn_search, ...). Follow the conventions below for every interaction.
 
 ## Board and columns
 
-Project: oss
-Board root: /Users/kevin/Dev/BabylonJS/oss
+Project: Orbit: Second Stage
+Board root: /Users/kevin/Dev/BabylonJS/orbit-second-stage
 
 Columns (do not move a task to a column not listed here):
 
@@ -80,7 +80,7 @@ When you need to change the `completed` flag on any sub-task, follow these steps
 
 **Example:**
 
-```
+```txt
 // Step 1: Read the current task
 kanbn_get_task({ taskId: "my-task" })
 // → returns { subTasks: [{ text: "Do A", completed: false }, ...] }
@@ -104,24 +104,28 @@ resending the full `subTasks` array:
 
 - **`completeSubTasks: true`** — Marks ALL subtasks as complete in one call.
   Use this when finishing all work on a task before moving it to Done.
-  ```
+
+  ```txt
   kanbn_edit_task({ taskId: "my-task", completeSubTasks: true })
   ```
 
 - **`subTaskId: "0"`** — Completes the subtask at that 0-based index position.
-  ```
+
+  ```txt
   kanbn_edit_task({ taskId: "my-task", subTaskId: "0" })
   ```
 
 - **`subTaskTextMatch: "write tests"`** — Completes the first subtask whose
   text contains the match string (case-insensitive).
-  ```
+
+  ```txt
   kanbn_edit_task({ taskId: "my-task", subTaskTextMatch: "write tests" })
   ```
 
 - **`preserveTextOnOmit: true`** — When sending partial `subTasks` entries that
   omit `text`, auto-fill from the existing task's subtask at that position.
-  ```
+
+  ```txt
   kanbn_edit_task({ taskId: "my-task", preserveTextOnOmit: true, subTasks: [{ completed: true }] })
   ```
 

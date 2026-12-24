@@ -11,13 +11,25 @@
  * When neither engine can start, an informative on-page error replaces the
  * blank canvas. Per frame: the starfield's sky shell is re-centered on the
  * camera via updateCamera(), and the sun advances its slow spin via
- * update(dt) — both before render. All logging goes through {@link Logger};
- * raw `console.*` calls are forbidden (coding standards, Logging rule).
+ * update(dt) — both before render. In debug mode (dev server, a VITE_DEBUG
+ * build, or a ?dev/?debug URL — src/DebugMode) Shift+Ctrl+Alt+I toggles the
+ * Babylon inspector. All logging goes through {@link Logger}; raw `console.*`
+ * calls are forbidden (coding standards, Logging rule).
  */
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
+// Side-effect import: in @babylonjs/core 9, Scene.prototype.debugLayer is only
+// installed when this module is loaded (it calls RegisterDebugLayer()). The
+// narrow subpath imports used elsewhere never touch @babylonjs/core/Debug, so
+// without this import scene.debugLayer stayed undefined and the inspector
+// shortcut threw "Cannot read properties of undefined (reading 'isVisible')"
+// before it could dynamically import @babylonjs/inspector. Importing the
+// inspector alone is not enough: the handler reads debugLayer before the
+// dynamic import resolves (../SAVE-orbit-second-stage-SAVE trap).
+import '@babylonjs/core/Debug/debugLayer';
 import { Logger, LogLevel } from './util/Logger.js';
+import { isDebugEnabled } from './DebugMode.js';
 import { EngineFactory } from './engine/EngineFactory.js';
 import { WebGpuEngineCandidate } from './engine/WebGpuEngineCandidate.js';
 import { WebGlEngineCandidate } from './engine/WebGlEngineCandidate.js';
@@ -131,6 +143,35 @@ async function start(): Promise<void> {
 
   window.addEventListener('resize', () => {
     engine.resize();
+  });
+
+  // Babylon inspector toggle (Shift+Ctrl+Alt+I): a debugging tool, so it is
+  // gated — always available on the dev server, in debug builds
+  // (VITE_DEBUG=true: npm run buildDbg / app:startDbg), or in any build whose
+  // URL carries ?dev/?debug (the temporary escape hatch for poking at a
+  // release bundle without rebuilding it). A plain release build never loads
+  // the inspector (src/DebugMode).
+  window.addEventListener('keydown', (ev) => {
+    if (!(ev.shiftKey && ev.ctrlKey && ev.altKey && ev.code === 'KeyI')) {
+      return;
+    }
+    if (import.meta.env.PROD && !isDebugEnabled()) {
+      return;
+    }
+    if (scene.debugLayer.isVisible()) {
+      scene.debugLayer.hide();
+      return;
+    }
+    // The inspector's export map exposes only the full "." entry, and the
+    // debug layer needs the full inspector, so this is the one deliberate
+    // package-root import. Being dynamic, the megabyte-scale editor chunk is
+    // fetched only when the shortcut actually fires — never in the initial
+    // bundle.
+    import('@babylonjs/inspector')
+      .then(() => scene.debugLayer.show())
+      .catch((error: unknown) => {
+        Logger.warn('Failed to load the Babylon inspector', error);
+      });
   });
 
   const overlay = document.getElementById('loading-overlay');

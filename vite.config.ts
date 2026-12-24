@@ -30,7 +30,22 @@ export default defineConfig({
     sourcemap: true,
     // Babylon's core is hundreds of kilobytes on its own and already
     // code-split, so the default limit just reports expected sizes as
-    // mistakes.
+    // mistakes. The lazily-imported @babylonjs/inspector editor chunk is
+    // megabytes on its own and expected to trip this too.
     chunkSizeWarningLimit: 1000,
+    // `rolldownOptions` is Vite 8's name for the bundler options; the older
+    // `rollupOptions` key still aliases it.
+    rolldownOptions: {
+      onwarn(warning, warn) {
+        // @babylonjs/inspector and its @fluentui dependency ship hundreds of
+        // module-level "use client" directives that are meaningless once
+        // bundled (a stock build prints several hundred of these). Drop only
+        // that noise; surface every other warning.
+        if (warning.code === 'MODULE_LEVEL_DIRECTIVE') {
+          return;
+        }
+        warn(warning);
+      },
+    },
   },
 });

@@ -7,7 +7,8 @@ tags:
   - high
 created: 2026-12-23T17:43:06.679Z
 started: 2026-12-23T17:43:06.679Z
-updated: 2026-12-23T22:32:08.508Z
+updated: 2026-12-24T06:54:34.303Z
+completed: 2026-12-24T06:54:34.303Z
 ---
 
 # Adopt WebGPU-first engine selection with WebGL2 fallback and no-GPU error message
@@ -71,4 +72,9 @@ The rewrite currently hard-boots the Babylon WebGL Engine (src/Main.ts, `new Eng
   date: 2026-12-23T22:32:08.475Z
   fromColumn: In Progress
   toColumn: In Review
+  author: Kevin J. Duling
+- type: moved
+  date: 2026-12-24T06:54:34.303Z
+  fromColumn: In Review
+  toColumn: Done
   author: Kevin J. Duling
