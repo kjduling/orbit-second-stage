@@ -6,7 +6,7 @@ tags:
   - feature
   - high
 created: 2026-12-22T18:01:53.217Z
-updated: 2026-12-23T05:52:54.987Z
+updated: 2026-12-25T07:10:12.905Z
 started: 2026-12-22T18:05:27.798Z
 completed: 2026-12-22T18:56:15.756Z
 ---
@@ -30,6 +30,11 @@ Port the Electron shell from ../orbit-second-stage into this rewrite so the same
 - [x] S8: Logger-only discipline in Main.ts (trace entry, debug branch state for dev-server-vs-file, debug for window-open/quit decisions); document the AppDev.mjs console.log exemption (Node strip-mode cannot import TS enums)
 - [x] Re-verify gates after remediation: typecheck PASS, vitest coverage 100% vs 95% thresholds, build:app emits dist-electron/{main,preload}.cjs
 - [x] Re-run live smoke: window created, Logger output shows configured state and render-source branch, Babylon v9.40.0 boots on WebGL2
+
+## Relations
+
+- [blocks port-the-electron-steam-manager-from-the-save-project](port-the-electron-steam-manager-from-the-save-project.md)
+- [blocks load-assets-through-a-custom-protocol-in-the-electron-build](load-assets-through-a-custom-protocol-in-the-electron-build.md)
 
 ## Comments
 

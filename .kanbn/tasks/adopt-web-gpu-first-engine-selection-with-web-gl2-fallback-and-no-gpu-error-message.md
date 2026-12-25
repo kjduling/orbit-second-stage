@@ -7,7 +7,7 @@ tags:
   - high
 created: 2026-12-23T17:43:06.679Z
 started: 2026-12-23T17:43:06.679Z
-updated: 2026-12-24T06:54:34.303Z
+updated: 2026-12-25T06:58:23.876Z
 completed: 2026-12-24T06:54:34.303Z
 ---
 
@@ -28,6 +28,10 @@ The rewrite currently hard-boots the Babylon WebGL Engine (src/Main.ts, `new Eng
 - [x] Update tests/engine/EngineCandidates.test.ts for the dynamic engine imports and the navigator.gpu support probe
 - [x] Verify that vite build emits separate engine chunks and the main entry chunk no longer contains the WebGPU implementation
 - [x] Verify that the production bundle still boots on WebGPU (vite preview smoke) with zero console errors
+
+## Relations
+
+- [blocks run-cross-browser-qa-on-the-web-build](run-cross-browser-qa-on-the-web-build.md)
 
 ## Comments
 
