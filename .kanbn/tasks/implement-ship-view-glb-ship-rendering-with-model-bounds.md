@@ -5,6 +5,7 @@ tags:
   - phase-4-combat
 progress: 0
 created: 2026-12-25T03:18:49.731Z
+updated: 2026-12-26T03:51:40.639Z
 ---
 
 # Implement ShipView GLB ship rendering with model bounds
@@ -37,6 +38,7 @@ Follow docs/coding_standards.md: one file per class, JSDoc with spec-section ref
 ## Relations
 
 - [depends-on implement-the-ship-base-class-with-vector-orientation-and-rotation](implement-the-ship-base-class-with-vector-orientation-and-rotation.md)
+- [blocks wire-the-player-follow-flight-camera-into-scene-factory](wire-the-player-follow-flight-camera-into-scene-factory.md)
 
 ## History
 

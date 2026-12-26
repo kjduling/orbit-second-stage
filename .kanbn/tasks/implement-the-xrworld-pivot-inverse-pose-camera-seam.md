@@ -5,7 +5,7 @@ tags:
   - phase-9-webxr
 progress: 0
 created: 2026-12-25T06:58:22.295Z
-updated: 2026-12-25T06:58:23.231Z
+updated: 2026-12-26T03:51:40.678Z
 ---
 
 # Implement the XRWorldPivot inverse-pose camera seam
@@ -37,6 +37,7 @@ Follow docs/coding_standards.md: one file per class, JSDoc with spec-section ref
 - [depends-on add-bare-minimum-web-xr-session-support-with-emulator-verification](add-bare-minimum-web-xr-session-support-with-emulator-verification.md)
 - [depends-on bootstrap-game-ts-with-the-game-state-machine-and-frame-order-skeleton](bootstrap-game-ts-with-the-game-state-machine-and-frame-order-skeleton.md)
 - [blocks audit-xr-parity-and-comfort-across-every-feature](audit-xr-parity-and-comfort-across-every-feature.md)
+- [depends-on wire-the-player-follow-flight-camera-into-scene-factory](wire-the-player-follow-flight-camera-into-scene-factory.md)
 
 ## History
 

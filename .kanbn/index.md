@@ -142,6 +142,7 @@ completedColumns:
 - [render-remote-players-as-ship-targets](tasks/render-remote-players-as-ship-targets.md)
 - [add-the-multiplayer-hud-elements](tasks/add-the-multiplayer-hud-elements.md)
 - [verify-network-play-against-the-section-24-reference](tasks/verify-network-play-against-the-section-24-reference.md)
+- [wire-the-player-follow-flight-camera-into-scene-factory](tasks/wire-the-player-follow-flight-camera-into-scene-factory.md)
 
 ## Todo
 

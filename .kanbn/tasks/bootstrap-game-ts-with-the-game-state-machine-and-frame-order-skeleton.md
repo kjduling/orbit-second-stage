@@ -5,7 +5,7 @@ tags:
   - phase-3-flight-input
 progress: 0
 created: 2026-12-25T03:18:47.827Z
-updated: 2026-12-25T06:58:22.752Z
+updated: 2026-12-26T03:51:40.594Z
 ---
 
 # Bootstrap Game.ts with the GameState machine and frame-order skeleton
@@ -46,6 +46,7 @@ Follow docs/coding_standards.md: one file per class, JSDoc with spec-section ref
 - [blocks implement-pause-and-time-compression](implement-pause-and-time-compression.md)
 - [blocks complete-the-section-2-2-frame-order-across-game-and-world](complete-the-section-2-2-frame-order-across-game-and-world.md)
 - [blocks implement-the-xrworld-pivot-inverse-pose-camera-seam](implement-the-xrworld-pivot-inverse-pose-camera-seam.md)
+- [blocks wire-the-player-follow-flight-camera-into-scene-factory](wire-the-player-follow-flight-camera-into-scene-factory.md)
 
 ## History
 
